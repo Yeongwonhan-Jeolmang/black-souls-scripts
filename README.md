@@ -1,0 +1,180 @@
+# black-souls-scripts
+
+Ruby (RGSS3) scripts for **BLACK SOULS** that make the game easier or completely effortless: God Mode, One-Hit Kill, enemies that never chase you, escapes that never fail, keeping your souls when you die, an item giver, a soul editor and bonfire travel from anywhere.
+
+- **9 scripts**, each works **on its own** in any combination.
+- An optional **Mod Menu** (press **M**) to switch every mod and its options in-game.
+- **F-key hotkeys** that work with or without the menu.
+
+> Made for the first **BLACK SOULS**, the Steam version in English (RPG Maker VX Ace). Other versions, and BLACK SOULS II, use different scripts, events and switches, so don't use the ready-made pack on them.
+
+---
+
+## Contents
+
+- [Installing](#installing)
+- [Hotkeys](#hotkeys)
+- [Mod Menu](#mod-menu)
+- [Scripts](#scripts)
+- [Configuring without the menu](#configuring-without-the-menu)
+- [Tests](#tests)
+- [Troubleshooting](#troubleshooting)
+- [License](#license)
+
+---
+
+## Installing
+
+There are two ways. The quick one needs no editor and installs every mod at once; the other lets you pick which mods you want.
+
+### First: unpack the game
+
+The game keeps its data in **`Game.rgss3a`**, and while that file is in the folder the game reads it and ignores any loose `Data` folder. If you haven't unpacked it yet:
+
+1. Make a copy of the whole game folder and work on the copy.
+2. Unpack `Game.rgss3a` with [RPGMakerDecrypter](https://github.com/uuksu/RPGMakerDecrypter), so `Data` and `Graphics` sit next to `Game.exe`.
+3. Move `Game.rgss3a` out of the folder.
+
+**Then back up `Data/Scripts.rvdata2`**, so you can undo everything by copying it back.
+
+### Quick: the whole pack
+
+1. Download [`Scripts.rvdata2`](Scripts.rvdata2) from this repository.
+2. Copy it into the game's `Data` folder, replacing the file there.
+3. Start the game from `Game.exe`.
+
+**God Mode starts switched on.** Press **F7** to turn it off, or **M** for the Mod Menu.
+
+### Pick your own: the editor
+
+You need the **RPG Maker VX Ace** editor and a `Game.rvproj2` in the game folder. If there isn't one, make a text file with that name containing only `RPGVXAce 1.00`, then double-click it.
+
+1. Open the **Script Editor** (F11 in the editor).
+2. Scroll to the bottom of the list on the left. For each script you want:
+   - right-click **Main** → **Insert**,
+   - give the new slot a name (e.g. `God Mode`),
+   - open the matching file from [`scripts/`](scripts) and paste its whole contents into the slot.
+3. If you use [`ModMenu.rb`](scripts/ModMenu.rb), make it the **last** slot, directly above **Main**.
+4. Click **OK**, save the project (Ctrl+S), and start the game from `Game.exe`.
+
+Order doesn't matter for the other scripts.
+
+### Uninstalling
+
+Restore your backed-up `Scripts.rvdata2`, or delete a script's slot in the Script Editor.
+Mod settings are saved in `ModToggles.dat` in the game folder; delete it to reset every setting.
+
+---
+
+## Hotkeys
+
+| Key | Without Shift | With Shift |
+|---|---|---|
+| **F3** | Item Giver | — |
+| **F4** | Stealth Mode on/off | — |
+| **F7** | God Mode on/off | — |
+| **F8** | One-Hit Kill on/off | — |
+| **F11** | Bonfire Teleport | Soul Editor |
+| **M** | Mod Menu | — |
+
+- A hotkey only works if its script is installed.
+- God Mode, One-Hit Kill and Stealth Mode show a short on/off banner.
+- The other screens open on the map, but not during cutscenes or conversations.
+- The Mod Menu's **Hotkeys** setting turns all of these off except **M**, if you'd rather use only the menu.
+
+---
+
+## Mod Menu
+
+[`ModMenu.rb`](scripts/ModMenu.rb) adds one screen for every mod.
+
+| Key | Action |
+|---|---|
+| Enter | Switch the selected mod on/off, or open a tool |
+| → or Shift | Open that mod's options (mods marked **›**) |
+| Esc | Back / close |
+
+- A mod whose script is missing shows greyed out as **not installed**, and selecting it does nothing.
+- Settings are saved in `ModToggles.dat`, so they're the same in every save file and survive restarts.
+- With the menu installed, **Keep Souls and Always Escape start off** until you switch them on. Without the menu they're on as soon as they're installed.
+
+---
+
+## Scripts
+
+### Cheats
+
+| Script | What it does | Menu options |
+|---|---|---|
+| [God Mode](scripts/GodMode.rb) · F7 | No damage, debuffs or harmful statuses for your party, summons included. Every death in this game comes from losing a battle, so you can't die while it's on, and anything the game only shows after a lost battle won't happen. | Block MP damage · Block TP damage · On/off banner |
+| [One-Hit Kill](scripts/OneHitKill.rb) · F8 | Your attacks defeat enemies in one hit. Bosses still play their phase changes and last words first, so a boss with a second form takes a hit per form. | Never miss · On/off banner |
+| [Keep Souls](scripts/KeepSouls.rb) | You don't drop your souls when you die. Souls you dropped earlier stay where they are, so you can still collect them. | — |
+| [Always Escape](scripts/AlwaysEscape.rb) | Escaping from a battle always works. Fights where the game doesn't let you run (bosses, story fights) stay as they are. | — |
+
+### Exploring
+
+| Script | What it does | Menu options |
+|---|---|---|
+| [Stealth Mode](scripts/StealthMode.rb) · F4 | Enemies on the map never notice you, run at you or follow you, the Black Knight and Miranda included, and they can't start a fight by moving into you. Walking into one yourself still starts the fight. No step limit. Bosses and scripted ambushes aren't affected, and sneaking past the One Who Observes still takes real Unseen Powder. | No enemy bumps · See-through look · On/off banner |
+
+### Tools
+
+| Script | What it does | Menu options |
+|---|---|---|
+| [Item Giver](scripts/ItemGiver.rb) · F3 | Give yourself items, souls, ore, spells, weapons (every upgrade level) and rings. Story items are left out, because having them early can skip or change events. | Story items (risky): adds a tab with the fairy tales, quest items and story rings |
+| [Soul Editor](scripts/SoulEditor.rb) · Shift+F11 | Add, remove or set your souls by any amount. Type the number or change it digit by digit; a preview shows the result first. Capped at the game's maximum of 99,999,999. Banked souls aren't touched. | — |
+| [Bonfire Teleport](scripts/BonfireTeleport.rb) · F11 | Travel to any bonfire you've lit, from anywhere. Runs the game's own warp steps, so music, weather and story steps happen as usual. The bonfire you travel to becomes your respawn point. It doesn't heal you or refill flasks: rest there for that. | — |
+
+### Mod Menu
+
+| Script | What it does |
+|---|---|
+| [Mod Menu](scripts/ModMenu.rb) · M | One screen to switch every mod and its options, and open the tools. Install it last. |
+
+---
+
+## Configuring without the menu
+
+Every script starts with a settings block you can edit in the Script Editor:
+
+```ruby
+module OneHitKill
+  TOGGLE_KEY    = :F8
+  START_ENABLED = false
+  ALWAYS_HIT    = true
+  ...
+```
+
+- `START_ENABLED` is whether God Mode, One-Hit Kill or Stealth Mode is on the very first time; after that your last choice is kept.
+- `ENABLED = false` turns Keep Souls or Always Escape off without removing it.
+- Hotkeys are set by `TOGGLE_KEY` (`:F7`, `:F8`, or a Windows virtual-key code for Stealth Mode) or `OPEN_KEY` (Windows virtual-key codes).
+- When the Mod Menu is installed, anything changed in the menu takes priority over these values.
+
+---
+
+## Tests
+
+[`debug-dev/`](debug-dev) holds the setup used to test the mods without opening the game, and the tool that builds `Scripts.rvdata2`. You don't need it to play.
+
+---
+
+## Troubleshooting
+
+| Problem | Fix |
+|---|---|
+| None of the mods do anything | `Game.rgss3a` is still in the game folder, so the game ignores your `Data` folder. Move it out (see [Installing](#first-unpack-the-game)). |
+| A hotkey does nothing | Make sure the game window is focused and the script is installed. In the Mod Menu, check **Hotkeys** is ON. Screens don't open during cutscenes or conversations. |
+| Bonfire Teleport buzzes and doesn't open | You haven't lit a bonfire yet, or the game isn't allowing it: you're in the prologue, an ending, one of the closed final routes or a scripted room, or the game has the menu disabled. |
+| A mod seems stuck on or off | Check it in the Mod Menu, or delete `ModToggles.dat` to reset all settings. |
+| Error when the game starts | Check every script was pasted completely and that `Mod Menu` is the last slot above **Main**. |
+
+---
+
+## Notes
+
+- Scripts hook into the game's existing code without replacing it, so the game's own features keep working.
+- This is a fan project and isn't affiliated with the developers of BLACK SOULS. Apart from `Scripts.rvdata2`, which is the game's own script list with the mods added, the repository contains no game files.
+
+## License
+
+[MIT](LICENSE) © 2026 Rim Kyung-Mi

@@ -1,0 +1,552 @@
+#==============================================================================
+# ** Mod Menu                                 BLACK SOULS mod (VX Ace)
+#==============================================================================
+#
+#  WHAT IT DOES
+#    Press M on the map to open one menu for every mod.
+#
+#    - Every mod is listed; ones you haven't installed are greyed out
+#      ("not installed") and can't be switched or saved.
+#    - Everything is remembered in ModToggles.dat (game folder), across
+#      saves.
+#    - "Hotkeys" turns the other mods' hotkeys on or off (F3 Item Giver,
+#      F4 Stealth Mode, F7 God Mode, F8 One-Hit Kill, F11 Bonfire
+#      Teleport, Shift+F11 Soul Editor).
+#
+#  CONTROLS
+#      Enter       switch the selected mod on/off (or open it, for tools)
+#      → / Shift   open that mod's options (mods marked "›")
+#      Esc         back / close
+#
+#  INSTALL
+#    Insert a new slot ABOVE "Main" and BELOW all the other mods (it must
+#    be the last mod in the list).
+#
+#==============================================================================
+
+#==============================================================================
+# ** ModSettings - one place where every mod's settings live
+#------------------------------------------------------------------------------
+#  Each mod asks ModSettings.opt(self, :NAME); if the player never changed
+#  that setting, the value written at the top of that mod's script is used.
+#==============================================================================
+module ModSettings
+  FILE = "ModToggles.dat"
+
+  # Mods that start OFF until switched on in the menu.
+  DEFAULT_OFF = [:KeepSouls, :AlwaysEscape]
+
+  @keys = {}
+
+  def self.load_file
+    d = File.exist?(FILE) ? load_data(FILE) : {}
+    d.is_a?(Hash) ? d : {}
+  rescue
+    {}
+  end
+
+  def self.data
+    @data ||= load_file
+  end
+
+  def self.get(key, default = nil)
+    data.key?(key) ? data[key] : default
+  end
+
+  # Read-modify-write, so values other scripts saved are never lost.
+  def self.set(key, value)
+    d = load_file
+    d[key] = value
+    save_data(d, FILE)
+    @data = d
+  rescue
+    (@data ||= {})[key] = value
+  end
+
+  def self.key_for(mod, name)
+    (@keys[mod] ||= {})[name] ||= :"mm_#{mod.name}_#{name}"
+  end
+
+  def self.opt(mod, name)
+    k = key_for(mod, name)
+    return data[k] if data.key?(k)
+    return false if name == :ENABLED && DEFAULT_OFF.include?(mod.name.to_sym)
+    mod.const_get(name)
+  end
+
+  def self.set_opt(mod, name, value)
+    set(key_for(mod, name), value)
+  end
+end
+
+#==============================================================================
+# ** ModMenu - what the menu lists
+#==============================================================================
+module ModMenu
+  #============================================================================
+  # SETTINGS
+  #============================================================================
+
+  OPEN_KEY = 0x4D  # key that opens the menu (Windows key code); 0x4D = M
+
+  #============================================================================
+  # End of settings. Nothing below needs editing.
+  #============================================================================
+
+  # label, help, get, set, options, action, missing (file name when the
+  # script isn't installed: the entry is then greyed out and does nothing),
+  # key (its hotkey as text, shown on its row)
+  Entry  = Struct.new(:label, :help, :get, :set, :options, :action, :missing, :key) do
+    def available?; missing.nil?; end
+  end
+  # label, help, kind (:bool / :cycle), get, set, values {value => text}
+  Option = Struct.new(:label, :help, :kind, :get, :set, :values)
+
+  def self.mod(name)
+    Object.const_defined?(name) ? Object.const_get(name) : nil
+  end
+
+  # A greyed-out placeholder for a mod whose script isn't installed.
+  # It has no get/set/action, so it can't change or save anything.
+  def self.missing(list, label, name)
+    list << Entry.new(label, "Not installed: add scripts/#{name}.rb above Mod Menu.",
+                      nil, nil, [], nil, "#{name}.rb")
+  end
+
+  #--------------------------------------------------------------------------
+  # * Hotkeys of the other mods
+  #--------------------------------------------------------------------------
+  def self.hotkeys?
+    ModSettings.get(:mm_hotkeys, true)
+  end
+
+  def self.hotkeys=(on)
+    ModSettings.set(:mm_hotkeys, !!on)
+  end
+
+  #--------------------------------------------------------------------------
+  # * Builders
+  #--------------------------------------------------------------------------
+  def self.bool(m, const, label, help, &after)
+    return nil unless m.const_defined?(const)
+    Option.new(label, help, :bool,
+               lambda { !!ModSettings.opt(m, const) },
+               lambda { |v| ModSettings.set_opt(m, const, v); after.call(v) if after })
+  end
+
+  def self.cycle(m, const, label, help, values)
+    return nil unless m.const_defined?(const)
+    Option.new(label, help, :cycle,
+               lambda { ModSettings.opt(m, const) },
+               lambda { |v| ModSettings.set_opt(m, const, v) }, values)
+  end
+
+  # A mod switched by its ENABLED setting.
+  def self.setting_mod(list, name, label, help, &opts)
+    m = mod(name)
+    return missing(list, label, name) unless m && m.const_defined?(:ENABLED)
+    on = bool(m, :ENABLED, label, help)
+    options = opts ? opts.call(m).compact : []
+    list << Entry.new(label, help, on.get, on.set, options, nil)
+  end
+
+  # A mod with its own enabled?/set (God Mode, One-Hit Kill, Stealth).
+  def self.switch_mod(list, name, label, help, &opts)
+    m = mod(name)
+    return missing(list, label, name) unless m && m.respond_to?(:set) && m.respond_to?(:enabled?)
+    options = opts ? opts.call(m).compact : []
+    list << Entry.new(label, help, lambda { m.enabled? }, lambda { |v| m.set(v) }, options, nil)
+  end
+
+  #--------------------------------------------------------------------------
+  # * Each mod's hotkey, shown on its row: [mod, setting, needs Shift].
+  #   Read from the mod's own setting, so a changed key shows as changed.
+  #--------------------------------------------------------------------------
+  HOTKEYS = {
+    "God Mode"         => [:GodMode,         :TOGGLE_KEY, false],
+    "One-Hit Kill"     => [:OneHitKill,      :TOGGLE_KEY, false],
+    "Stealth Mode"     => [:StealthMode,     :TOGGLE_KEY, false],
+    "Item Giver"       => [:ItemGiver,       :OPEN_KEY,   false],
+    "Soul Editor"      => [:SoulEditor,      :OPEN_KEY,   true],
+    "Bonfire Teleport" => [:BonfireTeleport, :OPEN_KEY,   false],
+  }
+
+  # A key as text: F1-F12, A-Z, 0-9, or the symbol's name (:F7).
+  def self.key_name(k)
+    return k.to_s if k.is_a?(Symbol)
+    return nil unless k.is_a?(Integer)
+    return "F#{k - 0x6F}" if k.between?(0x70, 0x7B)
+    return k.chr if k.between?(0x30, 0x39) || k.between?(0x41, 0x5A)
+    sprintf("key %02X", k)
+  end
+
+  def self.hotkey_text(label)
+    name, const, shift = HOTKEYS[label]
+    m = name && mod(name)
+    return nil unless m && m.const_defined?(const)
+    k = (m.respond_to?(:opt) ? m.opt(const) : m.const_get(const)) rescue m.const_get(const)
+    t = key_name(k)
+    t && (shift ? "Shift+" + t : t)
+  end
+
+  def self.entries
+    l = []
+    switch_mod(l, :GodMode, "God Mode", "No damage and no harmful statuses.") do |m| [
+      bool(m, :BLOCK_MP_DAMAGE, "Block MP damage", "Enemies can't drain or damage your MP."),
+      bool(m, :BLOCK_TP_DAMAGE, "Block TP damage", "Enemies can't drain or damage your TP."),
+      bool(m, :SHOW_BANNER, "On/off banner", "Show a banner when it's switched.")] end
+
+    switch_mod(l, :OneHitKill, "One-Hit Kill", "Your attacks defeat enemies in one hit.") do |m| [
+      bool(m, :ALWAYS_HIT, "Never miss", "Your attacks can't miss, be evaded or countered."),
+      bool(m, :SHOW_BANNER, "On/off banner", "Show a banner when it's switched.")] end
+
+    switch_mod(l, :StealthMode, "Stealth Mode", "Enemies never notice or run at you.") do |m| [
+      bool(m, :NO_ENEMY_BUMPS, "No enemy bumps", "Enemies can't start fights by touching you."),
+      bool(m, :SEE_THROUGH, "See-through look", "Look see-through while it's on."),
+      bool(m, :SHOW_BANNER, "On/off banner", "Show a banner when it's switched.")] end
+
+    setting_mod(l, :KeepSouls, "Keep Souls", "Don't drop souls when you die.")
+
+    setting_mod(l, :AlwaysEscape, "Always Escape", "Escape never fails (not in boss fights).")
+
+    l << Entry.new("Hotkeys", "Keep the mods' hotkeys working (F3 F4 F7 F8 F11).",
+                   lambda { ModMenu.hotkeys? }, lambda { |v| ModMenu.hotkeys = v }, [], nil)
+
+    if mod(:ItemGiver) && defined?(Scene_ItemGiver)
+      l << Entry.new("Item Giver", "Give yourself items.", nil, nil,
+                     [bool(mod(:ItemGiver), :ALLOW_STORY_ITEMS, "Story items (risky)",
+                           "Show story items too. They can skip story events.")].compact,
+                     lambda { SceneManager.goto(Scene_ItemGiver); true })
+    else
+      missing(l, "Item Giver", "ItemGiver")
+    end
+
+    if mod(:SoulEditor) && defined?(Scene_SoulEditor)
+      l << Entry.new("Soul Editor", "Add, remove or set your souls by any amount.",
+                     nil, nil, [], lambda { SceneManager.goto(Scene_SoulEditor); true })
+    else
+      missing(l, "Soul Editor", "SoulEditor")
+    end
+
+    if mod(:BonfireTeleport) && defined?(Scene_BonfireTeleport)
+      l << Entry.new("Bonfire Teleport", "Travel to any bonfire you've lit.",
+                     nil, nil, [], lambda { ModMenu.open_teleport })
+    else
+      missing(l, "Bonfire Teleport", "BonfireTeleport")
+    end
+
+    l.each { |e| e.key = hotkey_text(e.label) if e.available? }
+    l
+  end
+
+  # Tools: the menu replaces itself with the chosen screen, which then
+  # returns straight to the map. Returns false when it can't open now.
+  def self.open_teleport
+    return false if BonfireTeleport.blocked?
+    dest = BonfireTeleport.destinations
+    return false if dest.empty?
+    SceneManager.goto(Scene_BonfireTeleport)
+    SceneManager.scene.prepare(dest)
+    true
+  end
+
+  #--------------------------------------------------------------------------
+  # * Hotkey (only while the game window is focused)
+  #--------------------------------------------------------------------------
+  GetAsyncKeyState    = Win32API.new('user32', 'GetAsyncKeyState', 'i', 'i')
+  GetForegroundWindow = Win32API.new('user32', 'GetForegroundWindow', '', 'i')
+  GAME_HWND = Win32API.new('user32', 'FindWindowA', 'pp', 'i').call('RGSS Player', 0)
+
+  def self.poll_key
+    down = (GetAsyncKeyState.call(OPEN_KEY) & 0x8000) != 0
+    down &&= (GAME_HWND == 0 || GetForegroundWindow.call == GAME_HWND)
+    @requested = true if down && !@was_down && SceneManager.scene.is_a?(Scene_Map)   # only on the map, so a press elsewhere isn't saved up for later
+    @was_down = down
+  end
+
+  def self.requested?;    @requested;         end
+  def self.clear_request; @requested = false; end
+end
+
+#==============================================================================
+# ** Let the menu switch the other mods' hotkeys off
+#==============================================================================
+[:GodMode, :OneHitKill, :StealthMode].each do |mn|
+  m = ModMenu.mod(mn)
+  next unless m && m.respond_to?(:toggle)
+  m.singleton_class.class_eval do
+    alias_method :modmenu_toggle, :toggle
+    define_method(:toggle) { modmenu_toggle if ModMenu.hotkeys? }
+  end
+end
+[:ItemGiver, :SoulEditor, :BonfireTeleport].each do |mn|
+  m = ModMenu.mod(mn)
+  next unless m && m.respond_to?(:poll_key)
+  m.singleton_class.class_eval do
+    alias_method :modmenu_poll_key, :poll_key
+    define_method(:poll_key) { modmenu_poll_key if ModMenu.hotkeys? }
+  end
+end
+
+#==============================================================================
+# ** Shared drawing for both lists
+#==============================================================================
+module ModMenuDraw
+  ON_COLOR  = Color.new(120, 230, 120)
+  OFF_COLOR = Color.new(170, 170, 170)
+
+  def draw_state(rect, value, kind = :bool, values = nil, suffix = "")
+    if kind == :cycle
+      change_color(system_color)
+      draw_text(rect, (values[value] || value.to_s) + suffix, 2)
+    else
+      change_color(value ? ON_COLOR : OFF_COLOR)
+      draw_text(rect, (value ? "ON" : "OFF") + suffix, 2)
+    end
+    change_color(normal_color)
+  end
+end
+
+#==============================================================================
+# ** Window_ModMenu - the mods
+#==============================================================================
+class Window_ModMenu < Window_Command
+  include ModMenuDraw
+
+  def initialize(entries)
+    @entries = entries
+    super(0, 0)
+    self.x = (Graphics.width - width) / 2
+  end
+
+  def window_width;        500; end
+  def visible_line_number; [[@entries.size, 1].max, 15].min; end   # scrolls past 15
+
+  KEY_RIGHT = 92   # the hotkey column ends this far from the right edge (before ON/OFF)
+
+  def make_command_list
+    @entries.each_with_index { |e, i| add_command(e.label, :entry, e.available?, i) }
+  end
+
+  def entry
+    @entries[current_ext] if current_data
+  end
+
+  def draw_item(index)
+    e = @entries[@list[index][:ext]]
+    rect = item_rect_for_text(index)
+    unless e.available?
+      change_color(normal_color, false)
+      draw_text(rect, e.label)
+      draw_text(rect, "not installed  ", 2)
+      change_color(normal_color)
+      return
+    end
+    change_color(normal_color)
+    draw_text(rect, e.label)
+    draw_hotkey(rect, e.key) if e.key
+    if e.action
+      change_color(system_color)
+      draw_text(rect, e.options.empty? ? "Open" : "Open ›", 2)
+      change_color(normal_color)
+    else
+      draw_state(rect, (e.get.call rescue false), :bool, nil, e.options.empty? ? "  " : " ›")
+    end
+  end
+
+  # The hotkey, smaller and dimmed; fainter still while hotkeys are off.
+  def draw_hotkey(rect, key)
+    contents.font.size = 18
+    change_color(system_color, ModMenu.hotkeys?)
+    contents.font.color.alpha = ModMenu.hotkeys? ? 200 : 90
+    draw_text(rect.x, rect.y, rect.width - KEY_RIGHT, rect.height, key, 2)
+    contents.font.size = Font.default_size
+    change_color(normal_color)
+  end
+
+  def update_help
+    e = entry
+    return @help_window.set_text("") unless e
+    extra = (!e.available? || e.options.empty?) ? "" : "   (→ options)"
+    @help_window.set_text(e.help + extra)
+  end
+
+  # → or Shift opens the options of the selected mod
+  def process_handling
+    return unless open? && active
+    if entry && entry.available? && !entry.options.empty? && (Input.trigger?(:RIGHT) || Input.trigger?(:A))
+      Sound.play_ok
+      deactivate
+      call_handler(:options)
+      return
+    end
+    super
+  end
+
+  def cursor_right(wrap = false); end   # → is used for options
+end
+
+#==============================================================================
+# ** Window_ModOptions - one mod's options
+#==============================================================================
+class Window_ModOptions < Window_Command
+  include ModMenuDraw
+
+  def initialize(x, y)
+    @options = []
+    super(x, y)
+    self.openness = 0
+    deactivate
+  end
+
+  def window_width;        400; end
+  def visible_line_number; [[@options.size, 1].max, 8].min; end
+
+  def setup(entry)
+    @options = entry.options
+    self.height = window_height
+    refresh
+    select(0)
+    open
+    activate
+  end
+
+  def make_command_list
+    @options.each_with_index { |o, i| add_command(o.label, :option, true, i) }
+  end
+
+  def option
+    @options[current_ext] if current_data
+  end
+
+  def draw_item(index)
+    o = @options[@list[index][:ext]]
+    rect = item_rect_for_text(index)
+    change_color(normal_color)
+    draw_text(rect, o.label)
+    draw_state(rect, (o.get.call rescue nil), o.kind, o.values)
+  end
+
+  def update_help
+    @help_window.set_text(option ? option.help : "")
+  end
+
+  def cursor_left(wrap = false); end
+end
+
+#==============================================================================
+# ** Scene_ModMenu
+#==============================================================================
+class Scene_ModMenu < Scene_MenuBase
+  def start
+    super
+    @help_window = Window_Help.new(1)
+    @help_window.height = @help_window.fitting_height(1)   # other scripts enlarge it
+    @help_window.create_contents
+    @help_window.viewport = @viewport
+    @help_window.y = Graphics.height - @help_window.height
+    @title = Window_Base.new(0, 0, Graphics.width, 48)
+    @title.draw_text(0, 0, @title.contents.width, @title.line_height,
+                     "Mod Menu    Enter: on/off    →: options    Esc: close", 1)
+    @list = Window_ModMenu.new(ModMenu.entries)
+    space = @help_window.y - @title.height
+    @list.y = @title.height + [(space - @list.height) / 2, 0].max
+    @list.height = [@list.height, space].min
+    @list.help_window = @help_window
+    @list.set_handler(:entry,   method(:on_entry))
+    @list.set_handler(:options, method(:on_options))
+    @list.set_handler(:cancel,  method(:return_scene))
+    @options = Window_ModOptions.new(0, 0)
+    @options.help_window = @help_window
+    @options.set_handler(:option, method(:on_option))
+    @options.set_handler(:cancel, method(:on_options_close))
+  end
+
+  def terminate
+    super
+    @title.dispose
+  end
+
+  def on_entry
+    e = @list.entry
+    unless e && e.available?          # not installed: never touch settings
+      Sound.play_buzzer
+      return @list.activate
+    end
+    if e.action
+      ok = e.action.call
+      unless ok
+        Sound.play_buzzer
+        @list.activate
+      end
+    else
+      e.set.call(!(e.get.call rescue false))
+      $game_map.need_refresh = true if $game_map
+      e.label == "Hotkeys" ? @list.refresh : @list.redraw_current_item   # every row's key dims or brightens
+      @list.activate
+    end
+  end
+
+  def on_options
+    e = @list.entry
+    return @list.activate unless e && e.available? && !e.options.empty?
+    @options.setup(e)
+    @options.x = (Graphics.width - @options.width) / 2
+    @options.y = [[@list.y + @list.cursor_rect.y + 24, @help_window.y - @options.height].min, @title.height].max
+    @options.z = @list.z + 10
+  end
+
+  def on_option
+    o = @options.option
+    if o.kind == :cycle
+      keys = o.values.keys
+      cur = o.get.call
+      o.set.call(keys[(keys.index(cur).to_i + 1) % keys.size])
+    else
+      o.set.call(!o.get.call)
+    end
+    $game_map.need_refresh = true if $game_map
+    @options.redraw_current_item
+    @options.activate
+  end
+
+  def on_options_close
+    @options.close
+    @options.deactivate
+    @list.redraw_current_item
+    @list.activate
+    @list.update_help
+  end
+end
+
+#==============================================================================
+# ** Hooks: poll the key, open the menu on the map
+#==============================================================================
+class << Input
+  alias modmenu_input_update update
+  def update
+    modmenu_input_update
+    ModMenu.poll_key rescue nil
+  end
+end
+
+class Scene_Map < Scene_Base
+  alias modmenu_update update
+  def update
+    modmenu_update
+    modmenu_check_open
+  end
+
+  def modmenu_check_open
+    return unless ModMenu.requested?
+    return if scene_changing?
+    if $game_map.interpreter.running? || $game_message.busy?
+      ModMenu.clear_request          # not during cutscenes / events
+      return
+    end
+    return if $game_player.moving?   # wait until the step finishes
+    ModMenu.clear_request
+    Sound.play_ok
+    SceneManager.call(Scene_ModMenu)
+  end
+end
