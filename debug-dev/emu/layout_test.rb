@@ -22,6 +22,17 @@ l = s.instance_variable_get(:@list)
 ModMenu.entries.each_with_index { |e, i| l.select(i); tight("Mod Menu help, #{e.label}") }
 ModMenu.entries.each_with_index { |e, i| next if e.options.empty?; l.select(i); s.on_options; o = s.instance_variable_get(:@options); e.options.each_index { |k| o.select(k); tight("options of #{e.label}") }; s.on_options_close }
 s = open_scene(Scene_BonfireTeleport); tight("Bonfire Teleport")
+s = open_scene(Scene_QuestTracker); tight("Quest Tracker")
+[QuestTracker::WARNINGS.map { |w| [w.title, "Later", :plain, w.text] }, QuestTracker.rows(:princesses), QuestTracker.rows(:companions)].each_with_index do |rows, i|
+  w = s.instance_variable_get(:@list_window)
+  w.instance_variable_set(:@rows, rows); w.create_contents; w.refresh
+  rows.each_index { |k| w.select(k); w.update_help; tight("Quest Tracker, #{QuestTracker::TABS[i][0]} line #{k + 1}") }
+end
+FairyTaleTracker.toggle_where
+s = open_scene(Scene_FairyTaleTracker)
+w = s.instance_variable_get(:@list_window)
+FairyTaleTracker::TALES.each_index { |k| w.select(k); w.update_help; tight("Fairy Tale Tracker line #{k + 1}") }
+FairyTaleTracker.toggle_where; w.update_help; tight("Fairy Tale Tracker, places hidden")
 s = open_scene(Scene_SoulEditor); tight("Soul Editor")
 c = s.instance_variable_get(:@command)
 3.times { |i| c.select(i); s.on_command; s.instance_variable_get(:@amount).set_number(99_999_999); tight("Soul Editor amount"); s.on_amount_cancel }

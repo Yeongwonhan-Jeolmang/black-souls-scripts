@@ -1,8 +1,8 @@
 # black-souls-scripts
 
-Ruby (RGSS3) scripts for **BLACK SOULS** that make the game easier or completely effortless: God Mode, One-Hit Kill, enemies that never chase you, escapes that never fail, keeping your souls when you die, an item giver, a soul editor and bonfire travel from anywhere.
+Ruby (RGSS3) scripts for **BLACK SOULS** that make the game easier or completely effortless: God Mode, One-Hit Kill, enemies that never chase you, escapes that never fail, keeping your souls when you die, killing without gaining Sin, endless flasks, free weapon upgrades, trackers for quests and fairy tales, an item giver, a soul editor, and resting and bonfire travel from anywhere.
 
-- **9 scripts**, each works **on its own** in any combination.
+- **14 scripts**, each works **on its own** in any combination.
 - An optional **Mod Menu** (press **M**) to switch every mod and its options in-game.
 - **F-key hotkeys** that work with or without the menu.
 
@@ -70,8 +70,8 @@ Mod settings are saved in `ModToggles.dat` in the game folder; delete it to rese
 
 | Key | Without Shift | With Shift |
 |---|---|---|
-| **F3** | Item Giver | — |
-| **F4** | Stealth Mode on/off | — |
+| **F3** | Item Giver | Sin & Quest Tracker |
+| **F4** | Stealth Mode on/off | Fairy Tale Tracker |
 | **F7** | God Mode on/off | — |
 | **F8** | One-Hit Kill on/off | — |
 | **F11** | Bonfire Teleport | Soul Editor |
@@ -96,7 +96,7 @@ Mod settings are saved in `ModToggles.dat` in the game folder; delete it to rese
 
 - A mod whose script is missing shows greyed out as **not installed**, and selecting it does nothing.
 - Settings are saved in `ModToggles.dat`, so they're the same in every save file and survive restarts.
-- With the menu installed, **Keep Souls and Always Escape start off** until you switch them on. Without the menu they're on as soon as they're installed.
+- With the menu installed, **Keep Souls, Always Escape, No Sin, Infinite Flasks and Free Upgrades start off** until you switch them on. Without the menu they're on as soon as they're installed.
 
 ---
 
@@ -110,6 +110,9 @@ Mod settings are saved in `ModToggles.dat` in the game folder; delete it to rese
 | [One-Hit Kill](scripts/OneHitKill.rb) · F8 | Your attacks defeat enemies in one hit. Bosses still play their phase changes and last words first, so a boss with a second form takes a hit per form. | Never miss · On/off banner |
 | [Keep Souls](scripts/KeepSouls.rb) | You don't drop your souls when you die. Souls you dropped earlier stay where they are, so you can still collect them. | — |
 | [Always Escape](scripts/AlwaysEscape.rb) | Escaping from a battle always works. Fights where the game doesn't let you run (bosses, story fights) stay as they are. | — |
+| [No Sin](scripts/NoSin.rb) | Killing NPCs, cruel choices and everything else that adds a Sin no longer does. You still get the souls and items, and the NPC is still gone. Sins you already have stay. | Soul of Sinner works: that item still adds a Sin (on by default) |
+| [Infinite Flasks](scripts/InfiniteFlasks.rb) | Herb Flasks and Herb Flasks M never run out, up to the number a bonfire gives you. | Only refill after battle: flasks are used up as normal, but you get them all back after each battle |
+| [Free Upgrades](scripts/FreeUpgrades.rb) | Rops reinforces weapons without ore. He still says what he needs; just answer Yes. | — |
 
 ### Exploring
 
@@ -117,13 +120,20 @@ Mod settings are saved in `ModToggles.dat` in the game folder; delete it to rese
 |---|---|---|
 | [Stealth Mode](scripts/StealthMode.rb) · F4 | Enemies on the map never notice you, run at you or follow you, the Black Knight and Miranda included, and they can't start a fight by moving into you. Walking into one yourself still starts the fight. No step limit. Bosses and scripted ambushes aren't affected, and sneaking past the One Who Observes still takes real Unseen Powder. | No enemy bumps · See-through look · On/off banner |
 
+### Trackers
+
+| Script | What it does | Menu options |
+|---|---|---|
+| [Sin & Quest Tracker](scripts/QuestTracker.rb) · Shift+F3 | Your Sins, deaths, princesses and companions, plus warnings about things you're about to lose for good and how to avoid it. A banner on the map tells you when one turns urgent. Contains spoilers. | Warnings on the map |
+| [Fairy Tale Tracker](scripts/FairyTaleTracker.rb) · Shift+F4 | A checklist of all 32 fairy tales: in your bag, on the library shelf, or missing. Press Enter to show or hide where to find them. | Show where (spoilers) |
+
 ### Tools
 
 | Script | What it does | Menu options |
 |---|---|---|
 | [Item Giver](scripts/ItemGiver.rb) · F3 | Give yourself items, souls, ore, spells, weapons (every upgrade level) and rings. Story items are left out, because having them early can skip or change events. | Story items (risky): adds a tab with the fairy tales, quest items and story rings |
 | [Soul Editor](scripts/SoulEditor.rb) · Shift+F11 | Add, remove or set your souls by any amount. Type the number or change it digit by digit; a preview shows the result first. Capped at the game's maximum of 99,999,999. Banked souls aren't touched. | — |
-| [Bonfire Teleport](scripts/BonfireTeleport.rb) · F11 | Travel to any bonfire you've lit, from anywhere. Runs the game's own warp steps, so music, weather and story steps happen as usual. The bonfire you travel to becomes your respawn point. It doesn't heal you or refill flasks: rest there for that. | — |
+| [Bonfire Teleport](scripts/BonfireTeleport.rb) · F11 | **Rest here** heals and cures your party and refills your flasks, wherever you are. Below it, travel to any bonfire you've lit. Travelling runs the game's own warp steps, so music, weather and story steps happen as usual, and that bonfire becomes your respawn point. | Rest here |
 
 ### Mod Menu
 
@@ -146,7 +156,7 @@ module OneHitKill
 ```
 
 - `START_ENABLED` is whether God Mode, One-Hit Kill or Stealth Mode is on the very first time; after that your last choice is kept.
-- `ENABLED = false` turns Keep Souls or Always Escape off without removing it.
+- `ENABLED = false` turns Keep Souls, Always Escape, No Sin, Infinite Flasks or Free Upgrades off without removing it.
 - Hotkeys are set by `TOGGLE_KEY` (`:F7`, `:F8`, or a Windows virtual-key code for Stealth Mode) or `OPEN_KEY` (Windows virtual-key codes).
 - When the Mod Menu is installed, anything changed in the menu takes priority over these values.
 
@@ -164,7 +174,7 @@ module OneHitKill
 |---|---|
 | None of the mods do anything | `Game.rgss3a` is still in the game folder, so the game ignores your `Data` folder. Move it out (see [Installing](#first-unpack-the-game)). |
 | A hotkey does nothing | Make sure the game window is focused and the script is installed. In the Mod Menu, check **Hotkeys** is ON. Screens don't open during cutscenes or conversations. |
-| Bonfire Teleport buzzes and doesn't open | You haven't lit a bonfire yet, or the game isn't allowing it: you're in the prologue, an ending, one of the closed final routes or a scripted room, or the game has the menu disabled. |
+| Bonfire Teleport shows no bonfires | You haven't lit one yet, or the game isn't allowing travel: you're on a vehicle, or in the prologue, an ending, one of the closed final routes or a scripted room. You can still rest. |
 | A mod seems stuck on or off | Check it in the Mod Menu, or delete `ModToggles.dat` to reset all settings. |
 | Error when the game starts | Check every script was pasted completely and that `Mod Menu` is the last slot above **Main**. |
 
@@ -177,4 +187,4 @@ module OneHitKill
 
 ## License
 
-[MIT](LICENSE) © 2026 Rim Kyung-Mi
+[MIT](LICENSE) © 2026 Rim Kyung-Mi & Qin Yuji

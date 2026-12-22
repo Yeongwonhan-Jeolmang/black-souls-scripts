@@ -11,16 +11,19 @@
 #    that bonfire, so music, weather and screen tint are set the way the
 #    game does it, and story steps tied to a warp still happen.
 #
+#    The first line, "Rest here", heals your party, cures them and refills
+#    your flasks wherever you are.
+#
 #  GOOD TO KNOW
 #    - The bonfire you travel to becomes your respawn point, as with the
 #      game's own warp.
-#    - It only travels. It doesn't heal you or refill your flasks: rest at
-#      the bonfire when you get there for that.
+#    - Travelling itself doesn't heal you or refill your flasks. "Rest
+#      here" does, without changing your respawn point.
 #
-#    It won't open during cutscenes, events or messages, when the game has
-#    the menu disabled, while riding a vehicle, or in the prologue, the
-#    endings, the two closed final routes and a few scripted rooms, so it
-#    can't break you out of them.
+#    It won't open during cutscenes, events or messages, or when the game
+#    has the menu disabled. While riding a vehicle, and in the prologue,
+#    the endings, the two closed final routes and a few scripted rooms, you
+#    can rest but not travel, so it can't break you out of them.
 #
 #  INSTALL
 #    Insert a new slot directly ABOVE "Main" (the very last script), and
@@ -31,10 +34,11 @@
 
 module BonfireTeleport
   #============================================================================
-  # SETTINGS
+  # SETTINGS  (the Mod Menu can also change ALLOW_REST in-game)
   #============================================================================
 
-  OPEN_KEY = 0x7A  # key that opens the list (Windows key code); 0x7A = F11
+  OPEN_KEY   = 0x7A  # key that opens the list (Windows key code); 0x7A = F11
+  ALLOW_REST = true  # show "Rest here" at the top of the list
 
   #============================================================================
   # End of settings. Nothing below needs editing.
@@ -57,6 +61,14 @@ module BonfireTeleport
   # Single maps: debug room, dark space, Room of Reminiscence, hotel event,
   # Trial Battle, scripted bedrooms.
   BLOCK_MAPS  = [29, 110, 112, 120, 139, 140, 141, 144, 149, 150]
+
+  # Flask item => the variable with how many a bonfire gives you.
+  FLASKS = { 1 => 1, 2 => 2 }
+
+  # Settings come from the Mod Menu when it's installed, else from above.
+  def self.opt(name)
+    defined?(ModSettings) ? ModSettings.opt(self, name) : const_get(name)
+  end
 
   Destination = Struct.new(:name, :map_id, :list)
 
@@ -114,9 +126,13 @@ module BonfireTeleport
   #--------------------------------------------------------------------------
   # * When it's safe to open
   #--------------------------------------------------------------------------
+  def self.busy?
+    $game_map.interpreter.running? || $game_message.busy? || $game_system.menu_disabled
+  end
+
+  # No travelling from here.
   def self.blocked?
-    return true if $game_map.interpreter.running? || $game_message.busy?
-    return true if $game_system.menu_disabled
+    return true if busy?
     return true if $game_player.vehicle
     return true if BLOCK_SWITCHES.any? { |id| $game_switches[id] }
     blocked_map?($game_map.map_id)
@@ -131,6 +147,28 @@ module BonfireTeleport
       map_id = info.parent_id
     end
     false
+  end
+
+  def self.rest?
+    !busy? && opt(:ALLOW_REST)
+  end
+
+  # What the list shows here and now, or nil when there's nothing to open.
+  def self.choices
+    list = blocked? ? [] : destinations
+    list.empty? && !rest? ? nil : list
+  end
+
+  #--------------------------------------------------------------------------
+  # * Rest: heal and cure everyone, refill flasks (never takes any away)
+  #--------------------------------------------------------------------------
+  def self.rest
+    $game_party.members.each { |actor| actor.recover_all }
+    FLASKS.each do |id, var|
+      missing = $game_variables[var] - $game_party.item_number($data_items[id])
+      $game_party.gain_item($data_items[id], missing) if missing > 0
+    end
+    RPG::SE.new("Fire6", 80, 70).play     # the bonfire's sound
   end
 
   #--------------------------------------------------------------------------
@@ -198,10 +236,11 @@ class Window_BonfireList < Window_Command
 
   def window_height
     rows = (Graphics.height - 120 - standard_padding * 2) / line_height   # whole rows only
-    fitting_height([[@destinations.size, rows].min, 1].max)
+    fitting_height([[@destinations.size + (BonfireTeleport.rest? ? 1 : 0), rows].min, 1].max)
   end
 
   def make_command_list
+    add_command("Rest here", :rest) if BonfireTeleport.rest?
     @destinations.each do |d|
       here = (d.map_id == $game_map.map_id) ? "  (here)" : ""
       add_command(d.name + here, :travel, true, d)
@@ -221,11 +260,18 @@ class Scene_BonfireTeleport < Scene_MenuBase
     super
     @help_window = Window_Help.new(1)
     @help_window.viewport = @viewport
-    @help_window.set_text("Travel to a bonfire (#{@destinations.size} lit)")
+    @help_window.set_text(@destinations.empty? ? "No bonfire to travel to right now" : "Travel to a bonfire (#{@destinations.size} lit)")
     @list_window = Window_BonfireList.new(@destinations)
     @list_window.viewport = @viewport
     @list_window.set_handler(:travel, method(:on_travel))
+    @list_window.set_handler(:rest,   method(:on_rest))
     @list_window.set_handler(:cancel, method(:return_scene))
+  end
+
+  def on_rest
+    BonfireTeleport.rest
+    @help_window.set_text("Rested: healed, and flasks refilled")
+    @list_window.activate
   end
 
   def on_travel
@@ -257,8 +303,8 @@ class Scene_Map < Scene_Base
     return if scene_changing?
     return if $game_player.moving?    # wait until the step finishes
     BonfireTeleport.clear_request
-    destinations = BonfireTeleport.blocked? ? [] : BonfireTeleport.destinations
-    if destinations.empty?
+    destinations = BonfireTeleport.choices
+    unless destinations
       Sound.play_buzzer
       return
     end

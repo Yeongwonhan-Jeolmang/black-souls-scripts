@@ -12,12 +12,17 @@ $game_map.setup(10)
 check "every script loads", $LOAD_ERRORS.empty?
 
 by = Hash[ModMenu.entries.map { |e| [e.label, e] }]
-check "menu lists everything", by.keys == ['God Mode', 'One-Hit Kill', 'Stealth Mode', 'Keep Souls', 'Always Escape', 'Hotkeys', 'Item Giver', 'Soul Editor', 'Bonfire Teleport']
+check "menu lists everything", by.keys == ['God Mode', 'One-Hit Kill', 'Stealth Mode', 'Keep Souls', 'Always Escape', 'No Sin', 'Infinite Flasks', 'Free Upgrades', 'Hotkeys', 'Sin & Quest Tracker', 'Fairy Tale Tracker', 'Item Giver', 'Soul Editor', 'Bonfire Teleport']
 check "nothing is marked as not installed", by.values.all?(&:available?)
-keys = { 'God Mode' => 'F7', 'One-Hit Kill' => 'F8', 'Stealth Mode' => 'F4', 'Item Giver' => 'F3', 'Soul Editor' => 'Shift+F11', 'Bonfire Teleport' => 'F11', 'Keep Souls' => nil, 'Always Escape' => nil }
+keys = { 'God Mode' => 'F7', 'One-Hit Kill' => 'F8', 'Stealth Mode' => 'F4', 'Item Giver' => 'F3', 'Soul Editor' => 'Shift+F11', 'Bonfire Teleport' => 'F11', 'Keep Souls' => nil, 'Always Escape' => nil, 'No Sin' => nil,
+         'Infinite Flasks' => nil, 'Free Upgrades' => nil, 'Sin & Quest Tracker' => 'Shift+F3', 'Fairy Tale Tracker' => 'Shift+F4' }
 check "each row shows its hotkey", keys.all? { |l, k| by[l].key == k }
 
 check "Keep Souls, Always Escape and Stealth Mode start off", !KeepSouls.opt(:ENABLED) && !AlwaysEscape.opt(:ENABLED) && !StealthMode.enabled?
+check "No Sin, Infinite Flasks and Free Upgrades start off", [NoSin, InfiniteFlasks, FreeUpgrades].none? { |m| m.opt(:ENABLED) }
+by['No Sin'].set.call(true)
+check "No Sin switches on from the menu, Soul of Sinner still working", NoSin.opt(:ENABLED) && NoSin.opt(:SOUL_OF_SINNER) && by['No Sin'].options.size == 1
+by['No Sin'].set.call(false)
 by['Keep Souls'].set.call(true)
 ModSettings.instance_variable_set(:@data, nil)        # as if the game restarted
 check "Keep Souls on survives a restart", KeepSouls.opt(:ENABLED) == true

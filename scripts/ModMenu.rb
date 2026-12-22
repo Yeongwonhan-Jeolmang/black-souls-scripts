@@ -11,7 +11,8 @@
 #      saves.
 #    - "Hotkeys" turns the other mods' hotkeys on or off (F3 Item Giver,
 #      F4 Stealth Mode, F7 God Mode, F8 One-Hit Kill, F11 Bonfire
-#      Teleport, Shift+F11 Soul Editor).
+#      Teleport, Shift+F3 Sin & Quest Tracker, Shift+F4 Fairy Tale
+#      Tracker, Shift+F11 Soul Editor).
 #
 #  CONTROLS
 #      Enter       switch the selected mod on/off (or open it, for tools)
@@ -34,7 +35,7 @@ module ModSettings
   FILE = "ModToggles.dat"
 
   # Mods that start OFF until switched on in the menu.
-  DEFAULT_OFF = [:KeepSouls, :AlwaysEscape]
+  DEFAULT_OFF = [:KeepSouls, :AlwaysEscape, :NoSin, :InfiniteFlasks, :FreeUpgrades]
 
   @keys = {}
 
@@ -166,6 +167,8 @@ module ModMenu
     "God Mode"         => [:GodMode,         :TOGGLE_KEY, false],
     "One-Hit Kill"     => [:OneHitKill,      :TOGGLE_KEY, false],
     "Stealth Mode"     => [:StealthMode,     :TOGGLE_KEY, false],
+    "Sin & Quest Tracker" => [:QuestTracker, :OPEN_KEY, true],
+    "Fairy Tale Tracker" => [:FairyTaleTracker, :OPEN_KEY, true],
     "Item Giver"       => [:ItemGiver,       :OPEN_KEY,   false],
     "Soul Editor"      => [:SoulEditor,      :OPEN_KEY,   true],
     "Bonfire Teleport" => [:BonfireTeleport, :OPEN_KEY,   false],
@@ -209,8 +212,34 @@ module ModMenu
 
     setting_mod(l, :AlwaysEscape, "Always Escape", "Escape never fails (not in boss fights).")
 
+    setting_mod(l, :NoSin, "No Sin", "Killing NPCs and cruel choices add no Sin.") do |m| [
+      bool(m, :SOUL_OF_SINNER, "Soul of Sinner works", "The Soul of Sinner item still adds a Sin.")] end
+
+    setting_mod(l, :InfiniteFlasks, "Infinite Flasks", "Herb Flasks don't run out.") do |m| [
+      bool(m, :REFILL_ONLY, "Only refill after battle", "Flasks run out, but refill after each battle.")] end
+
+    setting_mod(l, :FreeUpgrades, "Free Upgrades", "Rops reinforces weapons without ore.")
+
     l << Entry.new("Hotkeys", "Keep the mods' hotkeys working (F3 F4 F7 F8 F11).",
                    lambda { ModMenu.hotkeys? }, lambda { |v| ModMenu.hotkeys = v }, [], nil)
+
+    if mod(:QuestTracker) && defined?(Scene_QuestTracker)
+      l << Entry.new("Sin & Quest Tracker", "Sins, companions and what you could lose.", nil, nil,
+                     [bool(mod(:QuestTracker), :ALERTS, "Warnings on the map",
+                           "Show a banner when you're about to lose something.")].compact,
+                     lambda { SceneManager.goto(Scene_QuestTracker); true })
+    else
+      missing(l, "Sin & Quest Tracker", "QuestTracker")
+    end
+
+    if mod(:FairyTaleTracker) && defined?(Scene_FairyTaleTracker)
+      l << Entry.new("Fairy Tale Tracker", "Which of the 32 fairy tales you have.", nil, nil,
+                     [bool(mod(:FairyTaleTracker), :SHOW_WHERE, "Show where (spoilers)",
+                           "Show where to find the missing ones.")].compact,
+                     lambda { SceneManager.goto(Scene_FairyTaleTracker); true })
+    else
+      missing(l, "Fairy Tale Tracker", "FairyTaleTracker")
+    end
 
     if mod(:ItemGiver) && defined?(Scene_ItemGiver)
       l << Entry.new("Item Giver", "Give yourself items.", nil, nil,
@@ -229,8 +258,10 @@ module ModMenu
     end
 
     if mod(:BonfireTeleport) && defined?(Scene_BonfireTeleport)
-      l << Entry.new("Bonfire Teleport", "Travel to any bonfire you've lit.",
-                     nil, nil, [], lambda { ModMenu.open_teleport })
+      l << Entry.new("Bonfire Teleport", "Rest anywhere, or travel to a lit bonfire.",
+                     nil, nil,
+                     [bool(mod(:BonfireTeleport), :ALLOW_REST, "Rest here",
+                           "Let the list heal you and refill flasks.")].compact, lambda { ModMenu.open_teleport })
     else
       missing(l, "Bonfire Teleport", "BonfireTeleport")
     end
@@ -242,9 +273,8 @@ module ModMenu
   # Tools: the menu replaces itself with the chosen screen, which then
   # returns straight to the map. Returns false when it can't open now.
   def self.open_teleport
-    return false if BonfireTeleport.blocked?
-    dest = BonfireTeleport.destinations
-    return false if dest.empty?
+    dest = BonfireTeleport.choices
+    return false unless dest
     SceneManager.goto(Scene_BonfireTeleport)
     SceneManager.scene.prepare(dest)
     true
@@ -279,7 +309,7 @@ end
     define_method(:toggle) { modmenu_toggle if ModMenu.hotkeys? }
   end
 end
-[:ItemGiver, :SoulEditor, :BonfireTeleport].each do |mn|
+[:ItemGiver, :SoulEditor, :BonfireTeleport, :QuestTracker, :FairyTaleTracker].each do |mn|
   m = ModMenu.mod(mn)
   next unless m && m.respond_to?(:poll_key)
   m.singleton_class.class_eval do

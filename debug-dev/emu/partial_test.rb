@@ -4,8 +4,8 @@ require_relative '../config'
 ARGV.replace(%w[GodMode ModMenu].map { |m| Cfg.mod(m) })
 require_relative 'harness'
 ents = ModMenu.entries
-check "all 9 entries listed", ents.size == 9
-check "the missing ones say so", ents.reject(&:available?).map(&:missing).sort == %w[AlwaysEscape.rb BonfireTeleport.rb ItemGiver.rb KeepSouls.rb OneHitKill.rb SoulEditor.rb StealthMode.rb]
+check "all 14 entries listed", ents.size == 14
+check "the missing ones say so", ents.reject(&:available?).map(&:missing).sort == %w[AlwaysEscape.rb BonfireTeleport.rb FairyTaleTracker.rb FreeUpgrades.rb InfiniteFlasks.rb ItemGiver.rb KeepSouls.rb NoSin.rb OneHitKill.rb QuestTracker.rb SoulEditor.rb StealthMode.rb]
 sc = Scene_ModMenu.new; SceneManager.instance_variable_set(:@scene, sc); sc.start
 list = sc.instance_variable_get(:@list)
 ["Keep Souls", "Item Giver"].each do |l|

@@ -22,7 +22,9 @@ module Cfg
   # skipped, so a copy of the game that already has the mods works too.
   SLOTS = [
     ['God Mode', 'GodMode'], ['One-Hit Kill', 'OneHitKill'], ['Stealth Mode', 'StealthMode'],
-    ['Keep Souls', 'KeepSouls'], ['Always Escape', 'AlwaysEscape'],
+    ['Keep Souls', 'KeepSouls'], ['Always Escape', 'AlwaysEscape'], ['No Sin', 'NoSin'],
+    ['Infinite Flasks', 'InfiniteFlasks'], ['Free Upgrades', 'FreeUpgrades'],
+    ['Sin & Quest Tracker', 'QuestTracker'], ['Fairy Tale Tracker', 'FairyTaleTracker'],
     ['Item Giver', 'ItemGiver'], ['Soul Editor', 'SoulEditor'], ['Bonfire Teleport', 'BonfireTeleport'],
     ['Mod Menu', 'ModMenu'],
   ]

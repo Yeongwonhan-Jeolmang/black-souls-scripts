@@ -41,6 +41,10 @@ ruby integration.rb ..\..\Scripts.rvdata2     (the whole game from a built pack)
 | `battle_test.rb` | God Mode against every attack skill enemies have; One-Hit Kill against every enemy, and bosses with a last phase |
 | `stealth_test.rb` | Stealth Mode with 49 real map enemies and the Black Knight |
 | `escape_test.rb` | Always Escape with the game's own escape rules |
+| `comfort_test.rb` | Infinite Flasks, Free Upgrades at the real smithy, and resting |
+| `quest_test.rb` | Sin & Quest Tracker, with the game events that cause each loss |
+| `fairy_test.rb` | Fairy Tale Tracker names and shelves |
+| `sin_test.rb` | No Sin with every event step that adds a Sin |
 | `souls_test.rb` | Keep Souls with the game's real death event; the Soul Editor |
 | `teleport_test.rb` | All 23 bonfires, and the places Teleport stays closed |
 | `items_test.rb` | What the Item Giver lists and leaves out |

@@ -24,12 +24,16 @@ if has('StealthMode')
   check "Shift+F4 and Alt+F4 do NOT toggle Stealth Mode", StealthMode.enabled? == b
 end
 check "Always Escape #{menu ? 'starts off with the menu' : 'is on by itself'}", AlwaysEscape.opt(:ENABLED) == !menu if has('AlwaysEscape')
+%w[InfiniteFlasks FreeUpgrades].each { |n| check "#{n} #{menu ? 'starts off with the menu' : 'is on by itself'}", Object.const_get(n).opt(:ENABLED) == !menu if has(n) }
+check "No Sin #{menu ? 'starts off with the menu' : 'is on by itself'}", NoSin.opt(:ENABLED) == !menu if has('NoSin')
 check "Keep Souls #{menu ? 'starts off with the menu' : 'is on by itself'}", KeepSouls.opt(:ENABLED) == !menu if has('KeepSouls')
 
 # mod, keys that open it, keys that must not, check method, scene
 SCREENS = [
   ['ItemGiver',       [0x72],       [0x10, 0x72], :itemgiver_check_open,  :Scene_ItemGiver],
   ['SoulEditor',      [0x10, 0x7A], [0x7A],       :souleditor_check_open, :Scene_SoulEditor],
+  ['QuestTracker',     [0x10, 0x72], [0x72],  :questtracker_check_open, :Scene_QuestTracker],
+  ['FairyTaleTracker', [0x10, 0x73], [0x73],  :fairytracker_check_open, :Scene_FairyTaleTracker],
   ['BonfireTeleport', [0x7A],       [0x10, 0x7A], :bonfiretp_check_open,  :Scene_BonfireTeleport],
   ['ModMenu',         [0x4D],       [0x4E],       :modmenu_check_open,    :Scene_ModMenu],
 ]
@@ -63,7 +67,7 @@ if menu
     b = StealthMode.enabled?; press_vk(0x73)
     check "hotkeys switched off: F4 does nothing", StealthMode.enabled? == b
   end
-  SCREENS.first(3).each do |name, keys, _, _, _|
+  SCREENS.first(5).each do |name, keys, _, _, _|
     next unless has(name)
     press_vk(*keys)
     check "hotkeys switched off: #{name} stays closed", !Object.const_get(name).requested?
