@@ -29,7 +29,7 @@ module Cfg
     ['Chest Finder', 'ChestFinder'], ['Exit Labels', 'ExitLabels'], ['No H-Scenes', 'NoHScenes'],
     ['Enemy HP Display', 'EnemyHPDisplay'], ['Infinite Items', 'InfiniteItems'],
     ['World Map', 'WorldMap'], ['Route Finder', 'RouteFinder'], ['Message Backlog', 'MessageBacklog'],
-    ['Item Giver', 'ItemGiver'], ['Soul Editor', 'SoulEditor'], ['Bonfire Teleport', 'BonfireTeleport'],
+    ['Pickup Fix', 'PickupFix'], ['Item Giver', 'ItemGiver'], ['Soul Editor', 'SoulEditor'], ['Bonfire Teleport', 'BonfireTeleport'],
     ['Mod Menu', 'ModMenu'],
   ]
   SLOT_NAMES = SLOTS.map(&:first)

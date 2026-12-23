@@ -2,7 +2,7 @@
 
 Ruby (RGSS3) scripts for **BLACK SOULS** that make the game easier or completely effortless: God Mode, One-Hit Kill, enemies that never chase you, escapes that never fail, keeping your souls when you die, killing without gaining Sin, endless flasks and items, free weapon upgrades, a world map, an arrow that leads you anywhere, labels on every exit, arrows over missed chests, a message backlog, enemy HP numbers, trackers for quests, fairy tales, bosses and endings, an item giver, a soul editor, and resting and bonfire travel from anywhere.
 
-- **24 scripts**, each works **on its own** in any combination.
+- **25 scripts**, each works **on its own** in any combination.
 - An optional **Mod Menu** (press **M**) to switch every mod and its options in-game.
 - **Hotkeys** that work with or without the menu.
 
@@ -144,6 +144,7 @@ Mod settings are saved in `ModToggles.dat` in the game folder; delete it to rese
 | Script | What it does | Menu options |
 |---|---|---|
 | [Enemy HP Display](scripts/EnemyHPDisplay.rb) | Shows HP numbers on the enemies' HP bars in battle. Very large numbers are shortened to fit. | Number style: HP / max, HP, or % |
+| [Pickup Fix](scripts/PickupFix.rb) | Fixes a bug in the game: after about twelve summons, the "Item GET!" messages stopped showing. | None, always on |
 | [Message Backlog](scripts/MessageBacklog.rb) · L | Scroll back through the last 300 messages and the choices you made, also in the middle of a conversation. It's kept in your save. | Keep new messages · Faces · Battles too |
 
 ### Tools

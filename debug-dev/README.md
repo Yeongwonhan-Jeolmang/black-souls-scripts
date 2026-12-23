@@ -50,6 +50,7 @@ ruby integration.rb ..\..\Scripts.rvdata2     (the whole game from a built pack)
 | `exits_test.rb` | Exit Labels: walks into every labelled exit to see where it really goes |
 | `route_test.rb` | Route Finder: every exit against the game's, then whole routes walked from bonfire to bonfire (`FULL=1` for all of them) |
 | `map_test.rb` | World Map against the game's maps, and moving around in it |
+| `pickup_test.rb` | Pickup Fix: reproduces the game's bug, then checks it's gone |
 | `small_test.rb` | Enemy HP Display in every fight, Infinite Items, Message Backlog |
 | `scenes_test.rb` | No H-Scenes with every choice in the game and every event that leads to a scene |
 | `sin_test.rb` | No Sin with every event step that adds a Sin |
