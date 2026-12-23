@@ -48,6 +48,9 @@ ruby integration.rb ..\..\Scripts.rvdata2     (the whole game from a built pack)
 | `ending_test.rb` | Ending Tracker against the game's own ending checks, with random progress |
 | `chest_test.rb` | Chest Finder: takes nearly every chest and pickup with the game's own events |
 | `exits_test.rb` | Exit Labels: walks into every labelled exit to see where it really goes |
+| `route_test.rb` | Route Finder: every exit against the game's, then whole routes walked from bonfire to bonfire (`FULL=1` for all of them) |
+| `map_test.rb` | World Map against the game's maps, and moving around in it |
+| `small_test.rb` | Enemy HP Display in every fight, Infinite Items, Message Backlog |
 | `scenes_test.rb` | No H-Scenes with every choice in the game and every event that leads to a scene |
 | `sin_test.rb` | No Sin with every event step that adds a Sin |
 | `souls_test.rb` | Keep Souls with the game's real death event; the Soul Editor |

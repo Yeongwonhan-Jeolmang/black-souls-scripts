@@ -37,6 +37,8 @@ SCREENS = [
   ['BossTracker',      [0x10, 0x77], [0x77],  :bosstracker_check_open, :Scene_BossTracker],
   ['EndingTracker',    [0x10, 0x76], [0x76],  :endingtracker_check_open, :Scene_EndingTracker],
   ['ChestFinder',      [0x75], [0x10, 0x75],  :chestfinder_check_open, :Scene_ChestFinder],
+  ['WorldMap',         [0x4E], [0x10, 0x4E],  :worldmap_check_open, :Scene_WorldMap],
+  ['RouteFinder',      [0x52], [0x10, 0x52],  :routefinder_check_open, :Scene_RouteFinder],
   ['BonfireTeleport', [0x7A],       [0x10, 0x7A], :bonfiretp_check_open,  :Scene_BonfireTeleport],
   ['ModMenu',         [0x4D],       [0x4E],       :modmenu_check_open,    :Scene_ModMenu],
 ]
@@ -70,7 +72,7 @@ if menu
     b = StealthMode.enabled?; press_vk(0x73)
     check "hotkeys switched off: F4 does nothing", StealthMode.enabled? == b
   end
-  SCREENS.first(8).each do |name, keys, _, _, _|
+  SCREENS.first(10).each do |name, keys, _, _, _|
     next unless has(name)
     press_vk(*keys)
     check "hotkeys switched off: #{name} stays closed", !Object.const_get(name).requested?

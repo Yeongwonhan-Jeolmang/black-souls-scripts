@@ -313,6 +313,7 @@ class ChestMarks
       @map_id = $game_map.map_id
       @total  = ChestFinder.all_on(@map_id).size
       @done   = 0
+      @near   = nil
       look
       @done = ALL_DONE if @total > 0 && @left.empty?
     elsif @frame % RECHECK == 0
@@ -401,9 +402,13 @@ class ChestMarks
 
   def counter_text
     return @done > 0 ? "All items found here" : "" if @left.empty?
-    text = "Items left: #{@left.size}"
-    text += "   nearest #{distance}" if ChestFinder.opt(:SHOW_NEAREST)
-    text
+    return "Items left: #{@left.size}" unless ChestFinder.opt(:SHOW_NEAREST)
+    # Only worked out again when you've moved or it's time for another look.
+    if @from_x != $game_player.x || @from_y != $game_player.y || @frame % RECHECK == 0 || @near.nil?
+      @from_x, @from_y = $game_player.x, $game_player.y
+      @near = "Items left: #{@left.size}   nearest #{distance}"
+    end
+    @near
   end
 
   # Steps from you to the nearest one: "12 right, 3 up".

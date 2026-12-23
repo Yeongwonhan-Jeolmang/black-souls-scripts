@@ -27,6 +27,8 @@ module Cfg
     ['Sin & Quest Tracker', 'QuestTracker'], ['Fairy Tale Tracker', 'FairyTaleTracker'],
     ['Boss Tracker', 'BossTracker'], ['Ending Tracker', 'EndingTracker'],
     ['Chest Finder', 'ChestFinder'], ['Exit Labels', 'ExitLabels'], ['No H-Scenes', 'NoHScenes'],
+    ['Enemy HP Display', 'EnemyHPDisplay'], ['Infinite Items', 'InfiniteItems'],
+    ['World Map', 'WorldMap'], ['Route Finder', 'RouteFinder'], ['Message Backlog', 'MessageBacklog'],
     ['Item Giver', 'ItemGiver'], ['Soul Editor', 'SoulEditor'], ['Bonfire Teleport', 'BonfireTeleport'],
     ['Mod Menu', 'ModMenu'],
   ]

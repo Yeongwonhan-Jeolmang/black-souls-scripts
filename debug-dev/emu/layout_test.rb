@@ -60,6 +60,21 @@ end
 s = open_scene(Scene_ChestFinder); tight("Chest Finder")
 w = s.instance_variable_get(:@list_window)
 w.item_max.times { |k| w.select(k); w.update_help; tight("Chest Finder line #{k + 1}") }
+$game_map.setup(27); $game_player.moveto(37, 25); RouteFinder.origin = nil
+s = open_scene(Scene_RouteFinder); w = s.instance_variable_get(:@list_window); pg = s.instance_variable_get(:@pages_window)
+[:zone, :f, :b].each do |page|
+  pg.select_symbol(page); s.show; tight("Route Finder, #{page}")
+  w.item_max.times { |k| w.select(k); w.update_help; tight("Route Finder #{RouteFinder.target_name(w.target)}")
+    d = s.instance_variable_get(:@details_window); check "Route Finder #{RouteFinder.target_name(w.target)}: details too long", false if d.instance_variable_get(:@line_y) > d.contents_height }
+end
+s = open_scene(Scene_WorldMap)
+bad = WorldMap.shown.map { |id|
+  s.instance_variable_set(:@picked, id); s.redraw
+  s.instance_variable_get(:@bars).bitmap.ops.select { |o| o[0] == 'text' && o[11] > o[3] * 1.05 }.map { |o| o[5] }
+}.flatten.uniq
+check "World Map: text fits#{bad.empty? ? '' : ': ' + bad.join(' | ')}", bad.empty?
+MessageBacklog.log.clear; MessageBacklog.add(:say, "Black Arbiter Hein", ["A line " * 30], "", 0); MessageBacklog.add(:choice, nil, ["Yes"], "", 0)
+s = open_scene(Scene_MessageBacklog); tight("Message Backlog")
 s = open_scene(Scene_SoulEditor); tight("Soul Editor")
 c = s.instance_variable_get(:@command)
 3.times { |i| c.select(i); s.on_command; s.instance_variable_get(:@amount).set_number(99_999_999); tight("Soul Editor amount"); s.on_amount_cancel }
