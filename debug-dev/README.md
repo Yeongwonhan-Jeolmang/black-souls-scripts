@@ -60,8 +60,48 @@ ruby integration.rb ..\..\Scripts.rvdata2     (the whole game from a built pack)
 
 ## Tools
 
+Run these from the `debug-dev` folder.
+
 ```
 ruby tools/build_pack.rb      (rebuild ..\Scripts.rvdata2; run it after changing a script)
 ruby tools/check_pack.rb      (is the pack up to date with the scripts?)
 ruby tools/check_ruby19.rb    (does any script use something newer than the game's Ruby 1.9.2?)
+ruby tools/bench.rb           (how much time every mod and screen takes)
 ```
+
+**Looking things up in the game**
+
+```
+ruby tools/dump.rb            (all events and the database as text, in work\dump)
+ruby tools/find.rb "ring of"  (search it; run find.rb by itself for the other ways to search)
+```
+
+**Pictures of the mods' screens**, to check a layout without starting the game
+
+```
+ruby tools/preview.rb
+python tools/preview.py       (writes work\preview\*.png)
+```
+
+**The tables in the scripts.** Chest Finder, Route Finder and World Map contain
+big tables made from the game's maps. To make them again, run these in order:
+
+```
+ruby tools/gen_chests.rb      (chests and pickups, for ChestFinder.rb)
+ruby tools/export_maps.rb     (the maps as JSON)
+ruby tools/gen_routes.rb      (what you can walk to from where)
+python tools/render_maps.py   (draws every map)
+python tools/build_world.py   (arranges them on one map; takes a minute or more)
+python tools/gen_tables.py    (the tables for RouteFinder.rb and WorldMap.rb)
+python tools/build_page.py    (optional: "BLACK SOULS world map.html")
+```
+
+`gen_chests.rb` and `gen_tables.py` only tell you what's different. Add
+`--write` to put the new tables in the scripts, then run `build_pack.rb`.
+
+The Python tools need **Python 3** with `pip install numpy pillow`, and the
+game's unpacked `Graphics` folder. `preview.py` also needs its `Fonts` folder.
+
+Everything they make goes to the `work` folder. It holds copies of the game's
+data and artwork, so `.gitignore` here keeps it and the `game` folder out of
+the repository. Don't upload them.

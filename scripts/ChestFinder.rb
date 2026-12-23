@@ -295,7 +295,7 @@ end
 class ChestMarks
   COLORS   = { :pickup => [130, 210, 255], :chest => [255, 215, 90], :mimic => [255, 95, 85] }
   Z        = 60    # over the map and its darkness, under message windows
-  WIDTH    = 330
+  WIDTH    = 480
   RECHECK  = 15    # frames between looks at what's left
   ALL_DONE = 240   # frames "All found" stays up
 

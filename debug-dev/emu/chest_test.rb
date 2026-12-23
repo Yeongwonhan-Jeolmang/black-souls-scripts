@@ -95,4 +95,7 @@ ChestMarks::ALL_DONE.times { marks.update }
 check "and then goes away", marks.counter_text == ""
 $game_map.setup(49); $game_player.moveto(1, 122); m2 = ChestMarks.new; m2.update
 check "loops around the desert's edge", m2.wrap(160, 200, true) == -40 && m2.wrap(-160, 200, true) == 40
+longest = "Items left: 99   nearest 199 right, 199 down"
+b = Bitmap.new(1, 1); b.font.size = 20
+check "the counter has room for its longest text", b.text_size(longest).width + 16 <= ChestMarks::WIDTH
 finish
