@@ -84,3 +84,20 @@ def run_event(frames = 20_000)
   end
   false
 end
+
+# Runs one event by itself, picking the given answer in every choice, until
+# it ends or the block says stop. Also moves the event along and ends the
+# balloons and animations it waits for, as the engine would.
+def play_event(list, id, answer = 0, frames = 5000)
+  map_scene
+  it = Game_Interpreter.new
+  it.setup(list, id)
+  frames.times do
+    it.update
+    $game_message.choice_proc.call(answer) if $game_message.choice?
+    $game_message.clear
+    ([$game_map.events[id], $game_player] + $game_map.events.values.select(&:move_route_forcing)).compact.uniq.each { |c| c.balloon_id = c.animation_id = 0; c.update }
+    return true if (block_given? && yield) || !it.running?
+  end
+  false
+end

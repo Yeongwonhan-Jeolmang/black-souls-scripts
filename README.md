@@ -1,8 +1,8 @@
 # black-souls-scripts
 
-Ruby (RGSS3) scripts for **BLACK SOULS** that make the game easier or completely effortless: God Mode, One-Hit Kill, enemies that never chase you, escapes that never fail, keeping your souls when you die, killing without gaining Sin, endless flasks, free weapon upgrades, trackers for quests and fairy tales, an item giver, a soul editor, and resting and bonfire travel from anywhere.
+Ruby (RGSS3) scripts for **BLACK SOULS** that make the game easier or completely effortless: God Mode, One-Hit Kill, enemies that never chase you, escapes that never fail, keeping your souls when you die, killing without gaining Sin, endless flasks, free weapon upgrades, labels on every exit, arrows over missed chests, trackers for quests, fairy tales, bosses and endings, an item giver, a soul editor, and resting and bonfire travel from anywhere.
 
-- **14 scripts**, each works **on its own** in any combination.
+- **19 scripts**, each works **on its own** in any combination.
 - An optional **Mod Menu** (press **M**) to switch every mod and its options in-game.
 - **F-key hotkeys** that work with or without the menu.
 
@@ -72,8 +72,9 @@ Mod settings are saved in `ModToggles.dat` in the game folder; delete it to rese
 |---|---|---|
 | **F3** | Item Giver | Sin & Quest Tracker |
 | **F4** | Stealth Mode on/off | Fairy Tale Tracker |
-| **F7** | God Mode on/off | — |
-| **F8** | One-Hit Kill on/off | — |
+| **F6** | Chest Finder | — |
+| **F7** | God Mode on/off | Ending Tracker |
+| **F8** | One-Hit Kill on/off | Boss Tracker |
 | **F11** | Bonfire Teleport | Soul Editor |
 | **M** | Mod Menu | — |
 
@@ -110,6 +111,7 @@ Mod settings are saved in `ModToggles.dat` in the game folder; delete it to rese
 | [One-Hit Kill](scripts/OneHitKill.rb) · F8 | Your attacks defeat enemies in one hit. Bosses still play their phase changes and last words first, so a boss with a second form takes a hit per form. | Never miss · On/off banner |
 | [Keep Souls](scripts/KeepSouls.rb) | You don't drop your souls when you die. Souls you dropped earlier stay where they are, so you can still collect them. | — |
 | [Always Escape](scripts/AlwaysEscape.rb) | Escaping from a battle always works. Fights where the game doesn't let you run (bosses, story fights) stay as they are. | — |
+| [No H-Scenes](scripts/NoHScenes.rb) | Skips every H-scene and removes the choices that lead to one. Works on any save, whatever you answered to the "carnal acts" question. The story still goes on: covenants and giving souls count as usual. Your save isn't changed. | Remove choices · Skip bathing |
 | [No Sin](scripts/NoSin.rb) | Killing NPCs, cruel choices and everything else that adds a Sin no longer does. You still get the souls and items, and the NPC is still gone. Sins you already have stay. | Soul of Sinner works: that item still adds a Sin (on by default) |
 | [Infinite Flasks](scripts/InfiniteFlasks.rb) | Herb Flasks and Herb Flasks M never run out, up to the number a bonfire gives you. | Only refill after battle: flasks are used up as normal, but you get them all back after each battle |
 | [Free Upgrades](scripts/FreeUpgrades.rb) | Rops reinforces weapons without ore. He still says what he needs; just answer Yes. | — |
@@ -119,6 +121,8 @@ Mod settings are saved in `ModToggles.dat` in the game folder; delete it to rese
 | Script | What it does | Menu options |
 |---|---|---|
 | [Stealth Mode](scripts/StealthMode.rb) · F4 | Enemies on the map never notice you, run at you or follow you, the Black Knight and Miranda included, and they can't start a fight by moving into you. Walking into one yourself still starts the fight. No step limit. Bosses and scripted ambushes aren't affected, and sneaking past the One Who Observes still takes real Unseen Powder. | No enemy bumps · See-through look · On/off banner |
+| [Chest Finder](scripts/ChestFinder.rb) · F6 | Bouncing arrows over every unopened chest (gold) and glowing pickup (blue) on the map you're in, and a counter of how many are left with the distance to the nearest. Mimics get a red arrow. F6 opens a list of every zone and what's still there. | Arrows on the map · Counter · Nearest one · Warn about Mimics |
+| [Exit Labels](scripts/ExitLabels.rb) | A label shows where a door, path or map edge leads when you get close: "To Rotten Burg". It follows the story, so an exit that changes gets the right name. Warps that ask you first have no label. | Same-zone exits: also label exits that stay in the same zone |
 
 ### Trackers
 
@@ -126,6 +130,8 @@ Mod settings are saved in `ModToggles.dat` in the game folder; delete it to rese
 |---|---|---|
 | [Sin & Quest Tracker](scripts/QuestTracker.rb) · Shift+F3 | Your Sins, deaths, princesses and companions, plus warnings about things you're about to lose for good and how to avoid it. A banner on the map tells you when one turns urgent. Contains spoilers. | Warnings on the map |
 | [Fairy Tale Tracker](scripts/FairyTaleTracker.rb) · Shift+F4 | A checklist of all 32 fairy tales: in your bag, on the library shelf, or missing. Press Enter to show or hide where to find them. | Show where (spoilers) |
+| [Boss Tracker](scripts/BossTracker.rb) · Shift+F8 | A checklist of every boss: where, beaten or not, HP at your difficulty, weaknesses, resistances and sure drops. Contains spoilers. | — |
+| [Ending Tracker](scripts/EndingTracker.rb) · Shift+F7 | All 14 endings: what each needs, what you're missing, and whether you've locked yourself out. Contains spoilers. | — |
 
 ### Tools
 
@@ -156,7 +162,7 @@ module OneHitKill
 ```
 
 - `START_ENABLED` is whether God Mode, One-Hit Kill or Stealth Mode is on the very first time; after that your last choice is kept.
-- `ENABLED = false` turns Keep Souls, Always Escape, No Sin, Infinite Flasks or Free Upgrades off without removing it.
+- `ENABLED = false` turns No H-Scenes, Exit Labels, Keep Souls, Always Escape, No Sin, Infinite Flasks or Free Upgrades off without removing it.
 - Hotkeys are set by `TOGGLE_KEY` (`:F7`, `:F8`, or a Windows virtual-key code for Stealth Mode) or `OPEN_KEY` (Windows virtual-key codes).
 - When the Mod Menu is installed, anything changed in the menu takes priority over these values.
 

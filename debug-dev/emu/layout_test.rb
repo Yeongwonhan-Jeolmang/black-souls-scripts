@@ -33,6 +33,33 @@ s = open_scene(Scene_FairyTaleTracker)
 w = s.instance_variable_get(:@list_window)
 FairyTaleTracker::TALES.each_index { |k| w.select(k); w.update_help; tight("Fairy Tale Tracker line #{k + 1}") }
 FairyTaleTracker.toggle_where; w.update_help; tight("Fairy Tale Tracker, places hidden")
+s = open_scene(Scene_BossTracker); tight("Boss Tracker")
+BossTracker::BOSSES.each do |page, bosses|
+  w = s.instance_variable_get(:@list_window); w.bosses = bosses
+  bosses.each_index { |k| w.select(k); w.update_help; tight("Boss Tracker, #{bosses[k].name}") }
+end
+$game_variables[60] = 9; $game_switches[180] = false
+s = open_scene(Scene_BossTracker)
+w = s.instance_variable_get(:@list_window)
+BossTracker::BOSSES[:story].each_index { |k| w.select(k); w.update_help; tight("Boss Tracker on the hardest stage, line #{k + 1}") }
+$game_variables[60] = 0
+[lambda {}, lambda { [111, 122, 118, 212, 214, 217, 156, 152, 180, 511, 492].each { |i| $game_switches[i] = true } },
+ lambda { $game_party.gain_item($data_armors[131], 1); $game_variables[38] = 12; $game_switches[167] = true },
+ lambda { [161, 162, 160, 211, 451, 557, 453].each { |i| $game_switches[i] = true }; $game_variables[46] = 32 },
+ lambda { $game_switches[183] = true }].each_with_index do |change, n|
+  change.call
+  s = open_scene(Scene_EndingTracker)
+  w = s.instance_variable_get(:@list_window)
+  w.item_max.times do |k|
+    w.select(k); tight("Ending Tracker, state #{n + 1}, line #{k + 1}")
+    low = s.instance_variable_get(:@page_window).contents.ops.map { |o| o[0] == 'text' ? o[2] + o[4] : 0 }.max
+    check "  and its page isn't cut off (#{low})", low <= 456
+  end
+end
+[183, 167, 557].each { |i| $game_switches[i] = false }
+s = open_scene(Scene_ChestFinder); tight("Chest Finder")
+w = s.instance_variable_get(:@list_window)
+w.item_max.times { |k| w.select(k); w.update_help; tight("Chest Finder line #{k + 1}") }
 s = open_scene(Scene_SoulEditor); tight("Soul Editor")
 c = s.instance_variable_get(:@command)
 3.times { |i| c.select(i); s.on_command; s.instance_variable_get(:@amount).set_number(99_999_999); tight("Soul Editor amount"); s.on_amount_cancel }

@@ -25,6 +25,8 @@ module Cfg
     ['Keep Souls', 'KeepSouls'], ['Always Escape', 'AlwaysEscape'], ['No Sin', 'NoSin'],
     ['Infinite Flasks', 'InfiniteFlasks'], ['Free Upgrades', 'FreeUpgrades'],
     ['Sin & Quest Tracker', 'QuestTracker'], ['Fairy Tale Tracker', 'FairyTaleTracker'],
+    ['Boss Tracker', 'BossTracker'], ['Ending Tracker', 'EndingTracker'],
+    ['Chest Finder', 'ChestFinder'], ['Exit Labels', 'ExitLabels'], ['No H-Scenes', 'NoHScenes'],
     ['Item Giver', 'ItemGiver'], ['Soul Editor', 'SoulEditor'], ['Bonfire Teleport', 'BonfireTeleport'],
     ['Mod Menu', 'ModMenu'],
   ]

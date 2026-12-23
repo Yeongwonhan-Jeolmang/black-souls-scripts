@@ -44,6 +44,11 @@ ruby integration.rb ..\..\Scripts.rvdata2     (the whole game from a built pack)
 | `comfort_test.rb` | Infinite Flasks, Free Upgrades at the real smithy, and resting |
 | `quest_test.rb` | Sin & Quest Tracker, with the game events that cause each loss |
 | `fairy_test.rb` | Fairy Tale Tracker names and shelves |
+| `boss_test.rb` | Boss Tracker against every boss fight in the game's maps |
+| `ending_test.rb` | Ending Tracker against the game's own ending checks, with random progress |
+| `chest_test.rb` | Chest Finder: takes nearly every chest and pickup with the game's own events |
+| `exits_test.rb` | Exit Labels: walks into every labelled exit to see where it really goes |
+| `scenes_test.rb` | No H-Scenes with every choice in the game and every event that leads to a scene |
 | `sin_test.rb` | No Sin with every event step that adds a Sin |
 | `souls_test.rb` | Keep Souls with the game's real death event; the Soul Editor |
 | `teleport_test.rb` | All 23 bonfires, and the places Teleport stays closed |

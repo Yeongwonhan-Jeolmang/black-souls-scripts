@@ -10,9 +10,10 @@
 #    - Everything is remembered in ModToggles.dat (game folder), across
 #      saves.
 #    - "Hotkeys" turns the other mods' hotkeys on or off (F3 Item Giver,
-#      F4 Stealth Mode, F7 God Mode, F8 One-Hit Kill, F11 Bonfire
-#      Teleport, Shift+F3 Sin & Quest Tracker, Shift+F4 Fairy Tale
-#      Tracker, Shift+F11 Soul Editor).
+#      F4 Stealth Mode, F6 Chest Finder, F7 God Mode, F8 One-Hit Kill,
+#      F11 Bonfire Teleport, Shift+F3 Sin & Quest Tracker, Shift+F4 Fairy
+#      Tale Tracker, Shift+F7 Ending Tracker, Shift+F8 Boss Tracker,
+#      Shift+F11 Soul Editor).
 #
 #  CONTROLS
 #      Enter       switch the selected mod on/off (or open it, for tools)
@@ -169,6 +170,9 @@ module ModMenu
     "Stealth Mode"     => [:StealthMode,     :TOGGLE_KEY, false],
     "Sin & Quest Tracker" => [:QuestTracker, :OPEN_KEY, true],
     "Fairy Tale Tracker" => [:FairyTaleTracker, :OPEN_KEY, true],
+    "Boss Tracker"     => [:BossTracker,     :OPEN_KEY,   true],
+    "Ending Tracker"   => [:EndingTracker,   :OPEN_KEY,   true],
+    "Chest Finder"     => [:ChestFinder,     :OPEN_KEY,   false],
     "Item Giver"       => [:ItemGiver,       :OPEN_KEY,   false],
     "Soul Editor"      => [:SoulEditor,      :OPEN_KEY,   true],
     "Bonfire Teleport" => [:BonfireTeleport, :OPEN_KEY,   false],
@@ -220,7 +224,14 @@ module ModMenu
 
     setting_mod(l, :FreeUpgrades, "Free Upgrades", "Rops reinforces weapons without ore.")
 
-    l << Entry.new("Hotkeys", "Keep the mods' hotkeys working (F3 F4 F7 F8 F11).",
+    setting_mod(l, :NoHScenes, "No H-Scenes", "Skips every H-scene. The story still goes on.") do |m| [
+      bool(m, :HIDE_CHOICES, "Remove choices", "Also remove the choices that lead to one."),
+      bool(m, :SKIP_BATHS, "Skip bathing", "Also skip the bathing events.")] end
+
+    setting_mod(l, :ExitLabels, "Exit Labels", "Shows where a door or path leads when you get close.") do |m| [
+      bool(m, :SAME_ZONE, "Same-zone exits", "Also label exits that stay in the same zone.")] end
+
+    l << Entry.new("Hotkeys", "Keep the mods' hotkeys working (F3 F4 F6 F7 F8 F11).",
                    lambda { ModMenu.hotkeys? }, lambda { |v| ModMenu.hotkeys = v }, [], nil)
 
     if mod(:QuestTracker) && defined?(Scene_QuestTracker)
@@ -239,6 +250,32 @@ module ModMenu
                      lambda { SceneManager.goto(Scene_FairyTaleTracker); true })
     else
       missing(l, "Fairy Tale Tracker", "FairyTaleTracker")
+    end
+
+    if mod(:BossTracker) && defined?(Scene_BossTracker)
+      l << Entry.new("Boss Tracker", "Every boss: where, beaten or not, HP and weaknesses.",
+                     nil, nil, [], lambda { SceneManager.goto(Scene_BossTracker); true })
+    else
+      missing(l, "Boss Tracker", "BossTracker")
+    end
+
+    if mod(:EndingTracker) && defined?(Scene_EndingTracker)
+      l << Entry.new("Ending Tracker", "What each ending needs and what you're missing.",
+                     nil, nil, [], lambda { SceneManager.goto(Scene_EndingTracker); true })
+    else
+      missing(l, "Ending Tracker", "EndingTracker")
+    end
+
+    if mod(:ChestFinder) && defined?(Scene_ChestFinder)
+      cf = mod(:ChestFinder)
+      l << Entry.new("Chest Finder", "Chests and pickups still left, zone by zone.", nil, nil,
+                     [bool(cf, :SHOW_MARKS, "Arrows on the map", "Arrows over chests and pickups."),
+                      bool(cf, :SHOW_COUNTER, "Counter", "Show how many are left on this map."),
+                      bool(cf, :SHOW_NEAREST, "Nearest one", "The counter also says how far the nearest is."),
+                      bool(cf, :WARN_MIMICS, "Warn about Mimics", "Chests that are Mimics get a red arrow.")].compact,
+                     lambda { SceneManager.goto(Scene_ChestFinder); true })
+    else
+      missing(l, "Chest Finder", "ChestFinder")
     end
 
     if mod(:ItemGiver) && defined?(Scene_ItemGiver)
@@ -309,7 +346,8 @@ end
     define_method(:toggle) { modmenu_toggle if ModMenu.hotkeys? }
   end
 end
-[:ItemGiver, :SoulEditor, :BonfireTeleport, :QuestTracker, :FairyTaleTracker].each do |mn|
+[:ItemGiver, :SoulEditor, :BonfireTeleport, :QuestTracker, :FairyTaleTracker,
+ :BossTracker, :EndingTracker, :ChestFinder].each do |mn|
   m = ModMenu.mod(mn)
   next unless m && m.respond_to?(:poll_key)
   m.singleton_class.class_eval do
