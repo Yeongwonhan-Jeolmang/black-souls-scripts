@@ -70,6 +70,13 @@ ruby tools/check_ruby19.rb    (does any script use something newer than the game
 ruby tools/bench.rb           (how much time every mod and screen takes)
 ```
 
+**Borderless Fullscreen** is tested on real Windows calls, with a stand-in for
+the game's window (Linux with Wine, Xvfb, ImageMagick and `pip install ziglang`):
+
+```
+sh window/run.sh
+```
+
 **Looking things up in the game**
 
 ```

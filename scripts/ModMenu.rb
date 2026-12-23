@@ -242,6 +242,10 @@ module ModMenu
     setting_mod(l, :ExitLabels, "Exit Labels", "Shows where a door or path leads when you get close.") do |m| [
       bool(m, :SAME_ZONE, "Same-zone exits", "Also label exits that stay in the same zone.")] end
 
+    setting_mod(l, :BorderlessFullscreen, "Borderless Fullscreen", "Alt+Enter keeps your screen's resolution.") do |m| [
+      bool(m, :START_FULLSCREEN, "Start in fullscreen", "Go fullscreen when the game starts."),
+      bool(m, :KEEP_SHAPE, "Keep the shape", "Black sides. Off: stretch over the whole screen.")] end
+
     l << Entry.new("Hotkeys", "Keep the mods' hotkeys working (F3-F11, L, N, R).",
                    lambda { ModMenu.hotkeys? }, lambda { |v| ModMenu.hotkeys = v }, [], nil)
 
