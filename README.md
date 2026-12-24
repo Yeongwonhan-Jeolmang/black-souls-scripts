@@ -80,7 +80,7 @@ Mod settings are saved in `ModToggles.dat` in the game folder; delete it to rese
 | **R** | Route Finder | — |
 | **L** | Message Backlog | — |
 | **M** | Mod Menu | — |
-| **Alt+Enter** | Borderless Fullscreen | — |
+| **Alt+Enter** or **F5** | Borderless Fullscreen | — |
 
 - A hotkey only works if its script is installed.
 - God Mode, One-Hit Kill and Stealth Mode show a short on/off banner.
@@ -145,7 +145,7 @@ Mod settings are saved in `ModToggles.dat` in the game folder; delete it to rese
 | Script | What it does | Menu options |
 |---|---|---|
 | [Enemy HP Display](scripts/EnemyHPDisplay.rb) | Shows HP numbers on the enemies' HP bars in battle. Very large numbers are shortened to fit. | Number style: HP / max, HP, or % |
-| [Borderless Fullscreen](scripts/BorderlessFullscreen.rb) · Alt+Enter | Fills the screen with a borderless window. Your screen keeps its resolution and other windows stay as they are. Replaces the game's own Alt+Enter, which switches the whole screen to 640x480. If the game *starts* in the old fullscreen, press F1 and turn off "Launch in Full Screen". | Start in fullscreen · Keep the shape (black sides; off stretches the picture) |
+| [Borderless Fullscreen](scripts/BorderlessFullscreen.rb) · Alt+Enter, F5 | Fills the screen with a borderless window. Your screen keeps its resolution and other windows stay as they are. Replaces the game's own Alt+Enter, which switches the whole screen to 640x480. If the game *starts* in the old fullscreen, this leaves it and goes borderless; to skip the blink that causes, press F1 and turn off "Launch in Full Screen". Writes what it did to `BorderlessFullscreen.log` in the game folder. | Start in fullscreen · Keep the shape (black sides; off stretches the picture) · Sharp pixels (exactly 2x or 3x the size, so letters stay even; off fills the height) |
 | [Pickup Fix](scripts/PickupFix.rb) | Fixes a bug in the game: after about twelve summons, the "Item GET!" messages stopped showing. | None, always on |
 | [Message Backlog](scripts/MessageBacklog.rb) · L | Scroll back through the last 300 messages and the choices you made, also in the middle of a conversation. It's kept in your save. | Keep new messages · Faces · Battles too |
 

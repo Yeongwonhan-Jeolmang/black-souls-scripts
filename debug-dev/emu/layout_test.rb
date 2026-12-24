@@ -11,6 +11,9 @@ def tight(label)
   off = w.select { |x| x.visible && (x.x < 0 || x.y < 0 || x.x + x.width > 640 || x.y + x.height > 480) }
   check "#{label}: text fits#{bad.empty? ? '' : ': ' + bad.first(6).join(' | ')}", bad.empty?
   check "#{label}: windows are on screen", off.empty?
+  # What's drawn past the bottom of a window's picture never shows up.
+  cut = w.map { |x| x.contents.ops.select { |o| o[0] == 'text' && o[5].strip.size > 0 && o[2] + o[4] > x.contents.height }.map { |o| "#{x.class}: #{o[5]}" } }.flatten
+  check "#{label}: nothing is cut off at the bottom#{cut.empty? ? '' : ': ' + cut.first(4).join(' | ')}", cut.empty?
 end
 def open_scene(klass)
   $WINDOWS.clear; map_scene; SceneManager.call(klass); s = SceneManager.scene

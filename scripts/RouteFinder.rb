@@ -1495,6 +1495,7 @@ class Window_RouteList < Window_Selectable
   def targets=(list)
     @targets = list
     self.oy = 0
+    create_contents    # as tall as this list
     refresh
     select(0)
   end

@@ -1126,6 +1126,7 @@ class Scene_WorldMap < Scene_MenuBase
   end
 
   def show_picture(id)
+    return if @sprites[id]   # a second one would stay on the screen for good
     s = @sprites[id] = Sprite.new
     s.bitmap = @small[id]
     s.z = 210

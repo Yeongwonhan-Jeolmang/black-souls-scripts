@@ -254,11 +254,22 @@ class Window_SoulAmount < Window_Selectable
     typed = SoulEditor.typed
     if !typed.empty?
       typed.each { |vk| type_key(vk) }
+    elsif numpad?               then return
     elsif Input.repeat?(:UP)    then change_digit(1)
     elsif Input.repeat?(:DOWN)  then change_digit(-1)
     elsif Input.repeat?(:RIGHT) then move_digit(1)
     elsif Input.repeat?(:LEFT)  then move_digit(-1)
     end
+  end
+
+  # The game reads the number pad as arrows and 0 as Esc. While one of its
+  # keys is down it only types.
+  def numpad?
+    SoulEditor.focused? && (0x60..0x69).any? { |vk| SoulEditor.down?(vk) }
+  end
+
+  def process_handling
+    super unless active && numpad?
   end
 
   def type_key(vk)

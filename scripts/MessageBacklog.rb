@@ -86,7 +86,8 @@ module MessageBacklog
 
   def self.poll_key
     down = ModTrackerUI_Backlog.plain_press?(opt(:OPEN_KEY))
-    @requested = true if down && !@was_down && SceneManager.scene.is_a?(Scene_Map)
+    scene = SceneManager.scene     # the second one: opened from the Mod Menu, so L closes it too
+    @requested = true if down && !@was_down && (scene.is_a?(Scene_Map) || scene.is_a?(Scene_MessageBacklog))
     @was_down = down
   end
   def self.wrap_cache;     @wrap_cache ||= {}; end

@@ -45,6 +45,7 @@ ruby integration.rb ..\..\Scripts.rvdata2     (the whole game from a built pack)
 | `quest_test.rb` | Sin & Quest Tracker, with the game events that cause each loss |
 | `fairy_test.rb` | Fairy Tale Tracker names and shelves |
 | `boss_test.rb` | Boss Tracker against every boss fight in the game's maps |
+| `monkey_test.rb` | Random keys on every screen the mods add, with stricter graphics; finds crashes and things left in memory |
 | `ending_test.rb` | Ending Tracker against the game's own ending checks, with random progress |
 | `chest_test.rb` | Chest Finder: takes nearly every chest and pickup with the game's own events |
 | `exits_test.rb` | Exit Labels: walks into every labelled exit to see where it really goes |

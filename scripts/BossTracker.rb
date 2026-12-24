@@ -362,6 +362,7 @@ class Window_BossList < Window_Selectable
   def bosses=(list)
     @bosses = list
     self.oy = 0
+    create_contents    # as tall as this list
     refresh
     select(0)
   end

@@ -467,6 +467,7 @@ class Window_ChestZones < Window_Selectable
   def zones=(list)
     @zones = list
     self.oy = 0
+    create_contents    # as tall as this list
     refresh
     here = list.index { |z| z.here }
     select(here || 0)
