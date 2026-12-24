@@ -48,7 +48,8 @@ ruby integration.rb ..\..\Scripts.rvdata2     (the whole game from a built pack)
 | `ending_test.rb` | Ending Tracker against the game's own ending checks, with random progress |
 | `chest_test.rb` | Chest Finder: takes nearly every chest and pickup with the game's own events |
 | `exits_test.rb` | Exit Labels: walks into every labelled exit to see where it really goes |
-| `route_test.rb` | Route Finder: every exit against the game's, then whole routes walked from bonfire to bonfire (`FULL=1` for all of them) |
+| `route_test.rb` | Route Finder: every exit against the game's, the arrow and the text |
+| `route_new_game_test.rb`, `route_open_test.rb` | Whole routes from every bonfire, walked at the start of the game and with every door open |
 | `map_test.rb` | World Map against the game's maps, and moving around in it |
 | `pickup_test.rb` | Pickup Fix: reproduces the game's bug, then checks it's gone |
 | `small_test.rb` | Enemy HP Display in every fight, Infinite Items, Message Backlog |

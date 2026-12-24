@@ -1,17 +1,12 @@
-# Route Finder: follow its routes with the game's own exits and see where
-# they end up.
+# Route Finder: its exits against the game's, the arrow and the text. Whole
+# routes are walked in route_new_game_test.rb and route_open_test.rb.
 require_relative '../config'
 ARGV.replace([Cfg.mod('RouteFinder')]) if ARGV.empty?
 require_relative 'harness'
+require_relative 'route_walk'
 $stdout.sync = true
-R = RouteFinder
-names = Hash[Dir[File.join(Cfg::DATA_COPY, 'Map[0-9]*.rvdata2')].map { |f| [f[/\d+(?=\.)/].to_i, load_data(f).display_name] }]
-bad = R::ZONES.reject { |n, maps| maps.all? { |m| names[m] == n || (m == 110 && names[m].empty?) } }
+bad = R::ZONES.reject { |n, maps| maps.all? { |m| NAMES[m] == n || (m == 110 && NAMES[m].empty?) } }
 check "zone names are the game's own", bad.empty?
-
-def goto(spot)
-  $game_map.setup(spot[0]); $game_player.moveto(spot[1], spot[2]); R.origin = spot
-end
 
 # Every exit, in random story states: the same place the real event leads to.
 srand 8
@@ -36,79 +31,11 @@ end
 check "#{n} exits lead (or are closed) as in the game#{wrong.empty? ? '' : ": #{wrong.uniq.first(6).inspect}"}", wrong.empty? && n > 800
 (1..600).each { |i| $game_switches[i] = false }; $game_variables[34] = 0; [47, 52].each { |i| $game_party.lose_item($data_items[i], 9) }
 
-# Walk: only through exits that can really be walked to on that map.
-$walked = {}
-def walkable?(i)
-  hot = R::EXITS[i][1]
-  start = [$game_player.x, $game_player.y]
-  seen = ($walked[[$game_map.map_id, start]] ||= flood(start))
-  hot.any? { |x, y| seen[[x, y]] }
-end
-def flood(start)
-  exits = {}; R::EXITS.each { |e| e[1].each { |t| exits[t] = true } if e[0] == $game_map.map_id }
-  seen = { start => true }; todo = [start]
-  boat = [1, 10, 85, 86].include?($game_map.map_id)
-  while (x, y = todo.shift; x)
-    [2, 4, 6, 8].each do |d|
-      n = [$game_map.round_x_with_direction(x, d), $game_map.round_y_with_direction(y, d)]
-      next if seen[n] || !$game_map.valid?(*n)
-      ok = ($game_map.passable?(x, y, d) && $game_map.passable?(n[0], n[1], 10 - d)) ||
-           (boat && [[x, y], n].all? { |a, b| $game_map.boat_passable?(a, b) || $game_map.passable?(a, b, d) })
-      if ok then seen[n] = true; todo << n
-      elsif exits[n] then seen[n] = true   # a door: touched, not walked through
-      end
-    end
-  end
-  seen
-end
-def follow(t)
-  legs = 0
-  been = {}
-  150.times do
-    return legs if R.here?(t)
-    return "goes in circles" if been[R.origin]
-    been[R.origin] = true
-    kind, path, _ = R.route(t)
-    return kind unless kind == :open
-    return "can't walk to the exit on M#{$game_map.map_id}" unless walkable?(path[0]) || [75, 79, 72, 82, 81].include?($game_map.map_id)
-    goto(R.leads_to(path[0]))
-    legs += 1
-  end
-  "never arrived"
-end
-opened = lambda {
-  [38, 108, 386, 493, 46, 53, 564, 60, 170, 16, 438].each { |i| $game_switches[i] = true }
-  $game_variables[34] = 4; $game_variables[40] = 6; [47, 52].each { |i| $game_party.gain_item($data_items[i], 1) }
-  R::EXITS.each { |e| e[3].each { |cs, _| cs.each { |c| $game_self_switches[[e[0], c[1], c[2]]] = true if c[0] == :self } } if e[2] == :pages }
-}
-starts = R::BONFIRES.map { |b| b[1, 3] }
-starts = starts.each_slice(4).map(&:first) + starts.last(3) unless ENV['FULL']   # FULL=1: from all of them, about 4 minutes
-# Four places you can only leave by bonfire.
-oneway = ["Tainted Bog", "Finished Tea Party", "Entrance into Darkness", "Black Court"]
-closed = 0; bad = []; n = 0
-starts.each do |s|
-  R::ZONES.each do |name, _|
-    goto(s); r = follow([:zone, name]); n += 1
-    r == :closed ? closed += 1 : (bad << [names[s[0]], name, r] unless r.is_a?(Integer) || (r == :none && oneway.include?(names[s[0]])))
-  end
-end
-check "new game: #{n - closed} routes walked to the end, #{closed} are closed#{bad.empty? ? '' : ": #{bad.first(5).inspect}"}", bad.empty? && closed > 40
-goto(starts[0])
+goto(STARTS[0])
 $game_map.setup(27); goto([27, 37, 25])
 k = R.route([:zone, "Match Shop"])
 check "a locked door is named (#{k[2].inspect})", k[0] == :closed && k[2] == [0, "Rotten Burg", "you need the Master Key"]
-opened.call
-bad = []; far = 0
-starts.each do |s|
-  (R::ZONES.map { |z, _| [:zone, z] } + (0...R::BONFIRES.size).map { |i| [:f, i] } + R.bosses.map { |_, i| [:b, i] }).each do |t|
-    goto(s); r = follow(t)
-    next if r == :none && oneway.include?(names[s[0]])
-    r.is_a?(Integer) ? far = [far, r].max : bad << [names[s[0]], R.target_name(t), r]
-  end
-end
-puts "        not reachable even then: #{bad.map { |b| b[1, 2] }.uniq.inspect}" unless bad.empty?
-check "everything opened: all routes from #{starts.size} bonfires arrive (longest #{far} exits)", (bad.map { |b| b[1] }.uniq - ["A dark place", "Singing Bone"]).empty?
-
+open_everything
 # The shortest: compare with trying every path (breadth first).
 goto([10, 10, 19]); t = [:zone, "Sewers"]
 path = R.route(t)[1]
@@ -151,8 +78,8 @@ check "other story changes don't make it search again", looks == 0
 $game_party.gain_item($data_items[47], 1); 31.times { g.update }
 check "a door that opens does: #{was} -> #{g.instance_variable_get(:@drawn)}", looks == 1 && was =~ /closed/ && g.instance_variable_get(:@drawn) =~ /to go/
 R.origin = nil
-oneway.each do |name|
-  b = R::BONFIRES.find { |x| names[x[1]] == name }; goto(b[1, 3]); R.guide = [:zone, "Holy Forest"]; $game_switches[R::BONFIRES[0][4]] = true
+ONE_WAY.each do |name|
+  b = R::BONFIRES.find { |x| NAMES[x[1]] == name }; goto(b[1, 3]); R.guide = [:zone, "Holy Forest"]; $game_switches[R::BONFIRES[0][4]] = true
   g.update; said = g.instance_variable_get(:@drawn)
   check "#{name}: #{said}", said =~ /only by bonfire, warp to/
 end
@@ -162,6 +89,11 @@ $game_player.reserve_transfer(27, 37, 25); $game_player.perform_transfer
 check "remembers where you arrived", R.origin == [27, 37, 25]
 R.origin = nil; $game_map.setup(27); $game_player.moveto(37, 25)
 check "a save from before the mod: walks out from where you are", !R.from_here.empty? && R.from_here.map(&:first).sort == R::REACH[[27, 37, 25]].map(&:first).sort
+walks = 0; R.singleton_class.send(:alias_method, :walk_before, :walk_out)
+R.define_singleton_method(:walk_out) { walks += 1; walk_before }
+$game_player.moveto(37, 26); a = R.from_here; 20.times { R.from_here }
+check "...walked once, not for every line of the list", walks == 1 && R.from_here == a
+$game_player.moveto(37, 27); R.from_here; check "...and again after a step", walks == 2
 $game_switches[35] = false; one = R.bosses.map { |b, _| b }.select { |b| b[0] == "Behemoth" }.map { |b| b[1] }
 $game_switches[35] = true;  two = R.bosses.map { |b, _| b }.select { |b| b[0] == "Behemoth" }.map { |b| b[1] }
 check "Behemoth moves to the Summit", one == [43] && two == [66]

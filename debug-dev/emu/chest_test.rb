@@ -3,6 +3,7 @@
 require_relative '../config'
 ARGV.replace([Cfg.mod('ChestFinder')]) if ARGV.empty?
 require_relative 'harness'
+$OWN_MAPS = true   # a screen flash in one of the events fades its colour in the map itself
 F = ChestFinder
 SKIP = [29, 112, 120]   # debug map, scene rooms
 TEST_PICKUP = [10, 37]    # the developers' own, out of reach

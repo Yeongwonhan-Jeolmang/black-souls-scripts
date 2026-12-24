@@ -1068,7 +1068,12 @@ module RouteFinder
   def self.from_here
     map = $game_map.map_id
     list = REACH[origin] if origin && origin[0] == map
-    list ||= walk_out if SPLIT.include?(map)
+    if list.nil? && SPLIT.include?(map)
+      # Only walked again when you've moved or a gate has opened.
+      now = [map, $game_player.x, $game_player.y] + (0...GATES.size).map { |g| gate_open?(g) }
+      @walked_from, @walked_to = now, walk_out if @walked_from != now
+      list = @walked_to
+    end
     list ||= (0...EXITS.size).select { |i| EXITS[i][0] == map }.map { |i| [i, 0] + gates_to(i) }
     # From where you came in the walk is known; it can't have got shorter by
     # more than you've walked since.

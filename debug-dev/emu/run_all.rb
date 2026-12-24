@@ -35,13 +35,23 @@ require 'fileutils'
 JOB_DIRS = [JOBS, runs.size].min.times.map { |w| File.join(Cfg::ROOT, 'work', "job#{w + 1}") }
 JOB_DIRS.each { |d| FileUtils.mkdir_p(d) } if JOBS > 1
 
-order = (0...runs.size).to_a
+# The slowest ones first (going by the last run), so no worker is left with a
+# long test at the end while the others have nothing to do.
+TIMES = File.join(Cfg::ROOT, 'work', 'times.txt')
+took  = Hash[(File.readlines(TIMES, encoding: 'UTF-8', chomp: true) rescue []).map { |l| t, name = l.split(' ', 2); [name, t.to_f] }]
+order = (0...runs.size).sort_by { |i| [-(took[runs[i][0]] || 99), i] }
 
 # A test that sets the game up through harness.rb can start from the
 # already-loaded game; the others load it their own way.
 PRELOAD = !ENV['BS_NO_PRELOAD'] && !Gem.win_platform? && Process.respond_to?(:fork)
 if PRELOAD
   require_relative 'game_base'
+  Dir.chdir(Cfg::WORK) do
+    Dir[File.join(Cfg::DATA_COPY, 'Map[0-9]*.rvdata2')].each { |f| load_data(f) } if SHARE_MAPS
+    DataManager.load_database
+    $DATABASE_READY = DataManager.method(:load_database).unbind
+  end
+  GC.start
   USES_HARNESS = Hash.new { |h, f| h[f] = File.read(File.join(HERE, f), encoding: 'UTF-8').include?("require_relative 'harness'") }
   runs.each { |_, args| USES_HARNESS[args[0]] }   # read them now, before the workers start
 end
@@ -87,7 +97,9 @@ workers = [JOBS, runs.size].min.times.map do |w|
     loop do
       i = (queue.pop(true) rescue nil)
       break unless i
+      start = Process.clock_gettime(Process::CLOCK_MONOTONIC)
       out, status = PRELOAD && USES_HARNESS[runs[i][1][0]] ? run_forked(env, runs[i][1]) : Open3.capture2e(env, 'ruby', *runs[i][1], chdir: HERE)
+      took[runs[i][0]] = Process.clock_gettime(Process::CLOCK_MONOTONIC) - start
       results[i] = [out.force_encoding('UTF-8').scrub, status]
     end
   end
@@ -109,6 +121,7 @@ runs.each_with_index do |(label, _), i|
   fails.each { |l| puts "        #{l.strip}" } if VERBOSE && !ok
 end
 workers.each(&:join)
+File.binwrite(TIMES, runs.map { |name, _| "%.2f %s\n" % [took[name], name] }.join)
 
 puts
 puts failed == 0 ? "Everything passed (#{runs.size} runs)." : "#{failed} of #{runs.size} runs failed."

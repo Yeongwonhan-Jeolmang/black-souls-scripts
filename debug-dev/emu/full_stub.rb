@@ -12,10 +12,20 @@ def rgss_main; end
 def rgss_stop; end
 def load_data(f)
   f = data_path(f)
+  return shared_map(f) if SHARE_MAPS && !$OWN_MAPS && f =~ /Map\d+\.rvdata2\z/
   return LazyData.new(f) if LAZY_DATA.include?(File.basename(f.to_s)) && File.exist?(f)
   Marshal.load(File.binread(f))
 rescue
   nil
+end
+# Tests set up the same maps hundreds of times, so each map file is read once
+# per process. The one copy is frozen all the way down: anything that would
+# change it (and so leak into the next check) raises a FrozenError instead.
+# A test that needs that sets $OWN_MAPS = true and gets a new copy every time.
+SHARE_MAPS = RUBY_VERSION >= '3.1'   # when Marshal learned to freeze
+MAPS_READ  = {}
+def shared_map(f)
+  MAPS_READ[File.basename(f)] ||= Marshal.load(File.binread(f), freeze: true)
 end
 # "Data/..." read from the shared copy when the test runs in a worker's own
 # folder (run_all runs several tests at once, each in its own folder).
@@ -44,23 +54,30 @@ class Table
   def initialize(x = 1, y = 1, z = 1); resize(x, y, z); end
   def resize(x, y = 1, z = 1)
     @xsize, @ysize, @zsize = x, y, z
-    @d = Array.new(x * y * z, 0)
+    @d = [Array.new(x * y * z, 0)]
   end
   def index(x, y = 0, z = 0)
     return nil if x < 0 || y < 0 || z < 0 || x >= @xsize || y >= @ysize || z >= @zsize
     x + y * @xsize + z * @xsize * @ysize
   end
-  def [](*i); n = index(*i); n && data[n]; end
-  def []=(*a); v = a.pop; n = index(*a); data[n] = v if n; end
+  # By far the most called method in the tests, so index and data are written out here.
+  def [](x, y = 0, z = 0)
+    return nil if x < 0 || y < 0 || z < 0 || x >= @xsize || y >= @ysize || z >= @zsize
+    d = @d[0]
+    d = data if d.is_a?(String)
+    d[x + (y + z * @ysize) * @xsize]
+  end
+  def []=(*a); raise FrozenError, "can't modify a map that's shared between checks" if frozen?; v = a.pop; n = index(*a); data[n] = v if n; end
   # Tables loaded from the game's files keep their bytes and unpack them the
   # first time they're read: most (animation frames, tileset flags) never are,
   # and unpacking them all made every test start half a second slower.
-  def data; @d ||= (r = @raw; @raw = nil; r.unpack('s*')); end
+  # (@d is a list of one, so this also works for a frozen table.)
+  def data; d = @d[0]; d.is_a?(String) ? @d[0] = d.unpack('s*') : d; end
   def self._load(s)
     _dim, x, y, z, _n = s[0, 20].unpack('l5')
     t = allocate
     t.instance_variable_set(:@xsize, x); t.instance_variable_set(:@ysize, y); t.instance_variable_set(:@zsize, z)
-    t.instance_variable_set(:@raw, s[20..-1])
+    t.instance_variable_set(:@d, [s[20..-1]])
     t
   end
   def _dump(l); [3, @xsize, @ysize, @zsize, data.size].pack('l5') + data.pack('s*'); end

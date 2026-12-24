@@ -22,7 +22,8 @@ MOD_FILES.each do |f|
     mod_errors << "#{File.basename(f)}: #{e.class}: #{e.message[0, 120]}"
   end
 end
-DataManager.load_database
+# run_all.rb may have loaded it already; again only if a mod changes how that's done
+DataManager.load_database unless $DATABASE_READY && $DATABASE_READY == DataManager.method(:load_database).unbind
 DataManager.create_game_objects
 $game_party.setup_starting_members
 $game_party.add_actor(2); $game_party.remove_actor(1)   # what character creation does for a Knight (actor 1 is a placeholder)
