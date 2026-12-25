@@ -102,12 +102,15 @@ module QuestTracker
   def self.kill_switch?(c); c.lost[0] && sw(c.lost[0]); end
 
   # Quests that close by themselves once four princesses are dealt with, and so on.
+  # With the No Deadlines mod on, getting far in the story loses nobody.
+  def self.deadlines?; !(defined?(NoDeadlines) && NoDeadlines.opt(:ENABLED)); end
+
   def self.closed?(c)
     case c.name
-    when "Elma"      then princesses >= 4
-    when "Goose"     then bosses >= 4 && !any?([124, 125])
-    when "Jeanne"    then !sw(207) && (sw(206) || princesses >= 4)
-    when "Catherine" then sw(204) || companion_state(companion("Jeanne")) == :lost
+    when "Elma"      then deadlines? && princesses >= 4
+    when "Goose"     then deadlines? && bosses >= 4 && !any?([124, 125])
+    when "Jeanne"    then !sw(207) && (sw(206) || (deadlines? && princesses >= 4))
+    when "Catherine" then (deadlines? && sw(204)) || companion_state(companion("Jeanne")) == :lost
     when "Elisabeth" then sw(157)
     else false
     end
@@ -129,7 +132,7 @@ module QuestTracker
       lambda { open?("Victoria") && sw(42) }, lambda { true }),
     Warning.new(:goose1, "Goose: before your 4th major boss",
       "After four she turns into a beast. Free her with a\nMaster Key at the Behemoth Ranch.",
-      lambda { open?("Goose") && !any?([124, 125]) }, lambda { bosses == 3 }),
+      lambda { deadlines? && open?("Goose") && !any?([124, 125]) }, lambda { bosses == 3 }),
     Warning.new(:goose2, "Goose: don't forgive her",
       "She's in the Abandoned Tent. Pick \"Don't forgive\"\nevery time, then ask her to stay.",
       lambda { open?("Goose") && sw(149) }, lambda { true }),
@@ -138,13 +141,13 @@ module QuestTracker
       lambda { open?("Elma") && !sw(73) }, lambda { sw(46) && sw(106) }),
     Warning.new(:elma2, "Elma: before the 4th princess",
       "Win the fight in her Match Shop before dealing\nwith four princesses, or she turns into a beast.",
-      lambda { open?("Elma") && sw(73) }, lambda { princesses == 3 }),
+      lambda { deadlines? && open?("Elma") && sw(73) }, lambda { princesses == 3 }),
     Warning.new(:jeanne1, "Jeanne: before the 4th princess",
       "Keto leaves the Skeleton Maze after four. Bring him\nJeanne's Ashes and Kraken's Tentacle.",
-      lambda { open?("Jeanne") && !sw(207) }, lambda { princesses == 3 }),
+      lambda { deadlines? && open?("Jeanne") && !sw(207) }, lambda { princesses == 3 }),
     Warning.new(:catherine1, "Catherine: before the 4th princess",
       "Once Jeanne is with you, take her to Catherine in\nthe Cathedral. After four it's too late.",
-      lambda { open?("Catherine") && any?([197, 200]) }, lambda { princesses == 3 }),
+      lambda { deadlines? && open?("Catherine") && any?([197, 200]) }, lambda { princesses == 3 }),
     Warning.new(:catherine2, "Catherine: stay under 10 Sins",
       "At 10 or more, warping to the Holy Forest loses\nher. Ezwald removes Sins for 5,000 souls each.",
       lambda { joined?("Catherine") }, lambda { sins >= 8 }),
@@ -299,6 +302,7 @@ class Window_QuestTabs < Window_HorzCommand
   # Up/Down belong to the list below.
   def cursor_down(wrap = false); end
   def cursor_up(wrap = false);   end
+  def process_handling;          end   # nor Enter: there's nothing to open
 end
 
 #==============================================================================

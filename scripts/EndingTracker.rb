@@ -82,13 +82,16 @@ module EndingTracker
     (c.jailed && sw(c.jailed)) || missed?(c.name) ? :lost : false
   end
 
+  # With the No Deadlines mod on, getting far in the story loses nobody.
+  def self.deadlines?; !(defined?(NoDeadlines) && NoDeadlines.opt(:ENABLED)); end
+
   # Ways to miss someone who hasn't joined yet.
   def self.missed?(name)
     case name
-    when "Elma"      then any?(119, 115, 116) || var(PRINCESSES) >= 4
-    when "Goose"     then sw(150) || (var(BOSSES) >= 4 && !any?(124, 125))
-    when "Jeanne"    then !sw(207) && (sw(206) || var(PRINCESSES) >= 4)
-    when "Catherine" then sw(204) || companion(COMPANIONS.find { |c| c.name == "Jeanne" }) == :lost
+    when "Elma"      then any?(119, 115, 116) || (deadlines? && var(PRINCESSES) >= 4)
+    when "Goose"     then sw(150) || (deadlines? && var(BOSSES) >= 4 && !any?(124, 125))
+    when "Jeanne"    then !sw(207) && (sw(206) || (deadlines? && var(PRINCESSES) >= 4))
+    when "Catherine" then (deadlines? && sw(204)) || companion(COMPANIONS.find { |c| c.name == "Jeanne" }) == :lost
     when "Elisabeth" then sw(157)
     else false
     end

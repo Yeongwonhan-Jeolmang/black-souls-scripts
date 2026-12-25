@@ -45,6 +45,7 @@ ruby integration.rb ..\..\Scripts.rvdata2     (the whole game from a built pack)
 | `quest_test.rb` | Sin & Quest Tracker, with the game events that cause each loss |
 | `fairy_test.rb` | Fairy Tale Tracker names and shelves |
 | `boss_test.rb` | Boss Tracker against every boss fight in the game's maps |
+| `keys_test.rb` | Every screen worked only by pressing keys, as a player does |
 | `monkey_test.rb` | Random keys on every screen the mods add, with stricter graphics; finds crashes and things left in memory |
 | `ending_test.rb` | Ending Tracker against the game's own ending checks, with random progress |
 | `chest_test.rb` | Chest Finder: takes nearly every chest and pickup with the game's own events |
@@ -55,6 +56,7 @@ ruby integration.rb ..\..\Scripts.rvdata2     (the whole game from a built pack)
 | `pickup_test.rb` | Pickup Fix: reproduces the game's bug, then checks it's gone |
 | `small_test.rb` | Enemy HP Display in every fight, Infinite Items, Message Backlog |
 | `scenes_test.rb` | No H-Scenes with every choice in the game and every event that leads to a scene |
+| `story_mods_test.rb` | The seven Story scripts on the game's own events, each off and on |
 | `sin_test.rb` | No Sin with every event step that adds a Sin |
 | `souls_test.rb` | Keep Souls with the game's real death event; the Soul Editor |
 | `teleport_test.rb` | All 23 bonfires, and the places Teleport stays closed |

@@ -2,7 +2,7 @@
 
 Ruby (RGSS3) scripts for **BLACK SOULS** that make the game easier or completely effortless: God Mode, One-Hit Kill, enemies that never chase you, escapes that never fail, keeping your souls when you die, killing without gaining Sin, endless flasks and items, free weapon upgrades, a world map, an arrow that leads you anywhere, labels on every exit, arrows over missed chests, a message backlog, enemy HP numbers, trackers for quests, fairy tales, bosses and endings, an item giver, a soul editor, and resting and bonfire travel from anywhere.
 
-- **26 scripts**, each works **on its own** in any combination.
+- **33 scripts**, each works **on its own** in any combination.
 - An optional **Mod Menu** (press **M**) to switch every mod and its options in-game.
 - **Hotkeys** that work with or without the menu.
 
@@ -101,7 +101,7 @@ Mod settings are saved in `ModToggles.dat` in the game folder; delete it to rese
 
 - A mod whose script is missing shows greyed out as **not installed**, and selecting it does nothing.
 - Settings are saved in `ModToggles.dat`, so they're the same in every save file and survive restarts.
-- With the menu installed, **Keep Souls, Always Escape, No Sin, Infinite Flasks, Infinite Items and Free Upgrades start off** until you switch them on. Without the menu they're on as soon as they're installed.
+- With the menu installed, **Keep Souls, Always Escape, No Sin, Infinite Flasks, Infinite Items, Free Upgrades and all the Story scripts except Kill Confirm start off** until you switch them on. Without the menu they're on as soon as they're installed.
 
 ---
 
@@ -120,6 +120,18 @@ Mod settings are saved in `ModToggles.dat` in the game folder; delete it to rese
 | [Infinite Flasks](scripts/InfiniteFlasks.rb) | Herb Flasks and Herb Flasks M never run out, up to the number a bonfire gives you. | Only refill after battle: flasks are used up as normal, but you get them all back after each battle |
 | [Infinite Items](scripts/InfiniteItems.rb) | Using an item doesn't use it up: herbs, bombs, throwing items, Homeward Bonedust and so on. Items the story takes from you, or that you sell or trade, still go. | Souls and boosts too: also souls, permanent stat boosts and spell scrolls (off by default, because one soul would then be endless souls) |
 | [Free Upgrades](scripts/FreeUpgrades.rb) | Rops reinforces weapons without ore. He still says what he needs; just answer Yes. | — |
+
+### Story
+
+| Script | What it does | Menu options |
+|---|---|---|
+| [No Hunters](scripts/NoHunters.rb) | However many Sins you have, Lindamea (the Black Knight), Miranda and Hein leave you alone. Lindamea and Miranda still appear, but stand still: face them and press Enter to fight, so Miranda can still be recruited. Hein only fights if you choose to kill him. | Lindamea · Miranda · Hein |
+| [No Deadlines](scripts/NoDeadlines.rb) | Elma, Jeanne and Catherine can still be recruited after the 4th princess, and Goose after the 4th major boss. Also brings back one who has already turned into a beast, if you haven't killed it. Killing them and certain choices still lose them. | — |
+| [Peaceful Covenants](scripts/PeacefulCovenants.rb) | Snow White accepts your covenant with the other princesses alive: just tell her you've killed them. | — |
+| [Skeleton Key](scripts/SkeletonKey.rb) | Doors that need a Master Key open without one, and keys are never used up. | — |
+| [Keep Levelling](scripts/KeepLevelling.rb) | Once the Prayer Master is dead, every bonfire also offers "Level Up", at the usual price. | Always at bonfires: also while he's alive |
+| [Keep Everything](scripts/KeepEverything.rb) | Starting the next cycle doesn't take your fairy tales, key items and special rings, and the tales on the shelves come back to your bag. Leaf's Ring and Breadcrumbs are still taken, because they'd change the story. Switch it on before you start the cycle. | Fairy tales · Key items · Rings |
+| [Kill Confirm](scripts/KillConfirm.rb) | Picking "Kill" in a conversation asks "Are you sure?" first, starting on No. | — |
 
 ### Exploring
 
@@ -178,7 +190,7 @@ module OneHitKill
 ```
 
 - `START_ENABLED` is whether God Mode, One-Hit Kill or Stealth Mode is on the very first time; after that your last choice is kept.
-- `ENABLED = false` turns No H-Scenes, Enemy HP Display, Exit Labels, Infinite Items, Keep Souls, Always Escape, No Sin, Infinite Flasks or Free Upgrades off without removing it.
+- `ENABLED = false` turns No H-Scenes, Enemy HP Display, Exit Labels, Infinite Items, Keep Souls, Always Escape, No Sin, Infinite Flasks, Free Upgrades or any of the Story scripts off without removing it.
 - Hotkeys are set by `TOGGLE_KEY` (`:F7`, `:F8`, or a Windows virtual-key code for Stealth Mode) or `OPEN_KEY` (Windows virtual-key codes).
 - When the Mod Menu is installed, anything changed in the menu takes priority over these values.
 

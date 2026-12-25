@@ -311,6 +311,8 @@ class Window_BossPages < Window_HorzCommand
   def cursor_up(wrap = false);   end
   def cursor_pagedown;           end
   def cursor_pageup;             end
+
+  def process_handling;          end   # nor Enter: there's nothing to open
 end
 
 #==============================================================================

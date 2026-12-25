@@ -37,7 +37,8 @@ module ModSettings
   FILE = "ModToggles.dat"
 
   # Mods that start OFF until switched on in the menu.
-  DEFAULT_OFF = [:KeepSouls, :AlwaysEscape, :NoSin, :InfiniteFlasks, :InfiniteItems, :FreeUpgrades]
+  DEFAULT_OFF = [:KeepSouls, :AlwaysEscape, :NoSin, :InfiniteFlasks, :InfiniteItems, :FreeUpgrades,
+                 :NoHunters, :SkeletonKey, :PeacefulCovenants, :NoDeadlines, :KeepLevelling, :KeepEverything]
 
   @keys = {}
 
@@ -223,6 +224,11 @@ module ModMenu
     setting_mod(l, :NoSin, "No Sin", "Killing NPCs and cruel choices add no Sin.") do |m| [
       bool(m, :SOUL_OF_SINNER, "Soul of Sinner works", "The Soul of Sinner item still adds a Sin.")] end
 
+    setting_mod(l, :NoHunters, "No Hunters", "Sins don't make the reapers hunt you.") do |m| [
+      bool(m, :LINDAMEA, "Lindamea", "She stands still. Press Enter to fight her."),
+      bool(m, :MIRANDA, "Miranda", "She stands still. Press Enter to fight her."),
+      bool(m, :HEIN, "Hein", "He only fights if you choose to kill him.")] end
+
     setting_mod(l, :InfiniteFlasks, "Infinite Flasks", "Herb Flasks don't run out.") do |m| [
       bool(m, :REFILL_ONLY, "Only refill after battle", "Flasks run out, but refill after each battle.")] end
 
@@ -230,6 +236,22 @@ module ModMenu
       bool(m, :ONE_TIME_ITEMS, "Souls and boosts too", "Also souls, stat boosts and scrolls.")] end
 
     setting_mod(l, :FreeUpgrades, "Free Upgrades", "Rops reinforces weapons without ore.")
+
+    setting_mod(l, :SkeletonKey, "Skeleton Key", "Master Key doors open without a key.")
+
+    setting_mod(l, :PeacefulCovenants, "Peaceful Covenants", "Snow White's covenant without killing the others.")
+
+    setting_mod(l, :NoDeadlines, "No Deadlines", "Elma, Jeanne, Catherine and Goose wait for you.")
+
+    setting_mod(l, :KeepLevelling, "Keep Levelling", "Level up at bonfires once the Prayer Master's dead.") do |m| [
+      bool(m, :ALWAYS, "Always at bonfires", "Also while he's still alive.")] end
+
+    setting_mod(l, :KeepEverything, "Keep Everything", "The next cycle doesn't take your special items.") do |m| [
+      bool(m, :FAIRY_TALES, "Fairy tales", "Also brings back the ones on the shelves."),
+      bool(m, :KEY_ITEMS, "Key items", "Desert Rose, Invitation, Jeanne's Ashes and so on."),
+      bool(m, :RINGS, "Rings", "The covenant rings and other special rings.")] end
+
+    setting_mod(l, :KillConfirm, "Kill Confirm", "Asks if you're sure when you pick Kill.")
 
     setting_mod(l, :NoHScenes, "No H-Scenes", "Skips every H-scene. The story still goes on.") do |m| [
       bool(m, :HIDE_CHOICES, "Remove choices", "Also remove the choices that lead to one."),

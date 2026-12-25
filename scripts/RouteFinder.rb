@@ -982,7 +982,9 @@ module RouteFinder
     when :sw   then $game_switches[c[1]]
     when :var  then $game_variables[c[1]] >= c[2]
     when :self then $game_self_switches[[map, c[1], c[2]]]
-    when :item then $game_party.has_item?($data_items[c[1]])
+    when :item
+      return true if defined?(SkeletonKey) && c[1] == SkeletonKey::KEY && SkeletonKey.on?
+      $game_party.has_item?($data_items[c[1]])
     end
   end
 
@@ -1482,6 +1484,9 @@ class Window_RoutePages < Window_HorzCommand
   def cursor_up(wrap = false);   end
   def cursor_pagedown;           end
   def cursor_pageup;             end
+
+  # So does Enter: this window is awake at the same time and would take it.
+  def process_handling;          end
 end
 
 class Window_RouteList < Window_Selectable
