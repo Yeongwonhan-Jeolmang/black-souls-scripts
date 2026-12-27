@@ -265,6 +265,8 @@ module ModMenu
 
     setting_mod(l, :NoHScenes, "No H-Scenes", "Skips every H-scene. The story still goes on.") do |m| [
       bool(m, :HIDE_CHOICES, "Remove choices", "Also remove the choices that lead to one."),
+      cycle(m, :RAPE_CHOICE, "\"Rape\" choice", "Gone from the list, or there but can't be picked.",
+            { :hide => "Hidden", :grey => "Greyed out" }),
       bool(m, :SKIP_BATHS, "Skip bathing", "Also skip the bathing events.")] end
 
     setting_mod(l, :EnemyHPDisplay, "Enemy HP Display", "Shows enemy HP numbers in battle.") do |m| [

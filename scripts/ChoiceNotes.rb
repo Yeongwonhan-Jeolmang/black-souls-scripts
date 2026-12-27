@@ -95,6 +95,7 @@ module ChoiceNotes
     iv = lambda { |n| interpreter.instance_variable_get(n) }
     list, index, map, event = iv[:@list], iv[:@index], iv[:@map_id], iv[:@event_id]
     params[0].each_with_index do |text, i|
+      next if defined?(NoHScenes) && NoHScenes.greyed?(text)   # it can't be picked
       at = branch(list, index, i)
       next unless at
       walk = Walk.new(map, event)

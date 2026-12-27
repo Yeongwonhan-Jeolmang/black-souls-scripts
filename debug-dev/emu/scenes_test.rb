@@ -3,7 +3,7 @@
 require_relative '../config'
 ARGV.replace([Cfg.mod('NoHScenes')]) if ARGV.empty?
 require_relative 'harness'
-class << NoHScenes; attr_accessor :on; def opt(n); n == :ENABLED ? @on : true; end; end
+class << NoHScenes; attr_accessor :on, :rape, :others; def opt(n); n == :ENABLED ? @on : n == :RAPE_CHOICE ? (@rape || :hide) : n == :HIDE_CHOICES ? @others != false : true; end; end
 H = NoHScenes
 raw = lambda { |i| $game_switches.instance_variable_get(:@data)[i] }
 H.on = false
@@ -36,6 +36,40 @@ choices.each do |m, i, l, j|
 end
 $game_message.clear
 check "#{choices.size} choices: #{hidden} options removed, the rest lead where they did#{bad.empty? ? '' : ": #{bad.first(5).inspect}"}", bad.empty? && hidden > 90
+
+# The "Rape" choice: hidden or greyed out, in the game's own choice window.
+require_relative 'real_keys'
+mine = choices.select { |_, _, l, j| l[j].parameters[0].include?("Rape") }
+class Cw < Window_ChoiceList; def initialize; super(Struct.new(:y, :height).new(360, 120)); end; end
+shown = lambda do |c|
+  m, i, l, j = c; $game_map.instance_variable_set(:@map_id, m); $game_message.clear
+  it = Game_Interpreter.new; it.instance_variable_set(:@indent, 0); it.setup_choices(Marshal.load(Marshal.dump(l[j].parameters)))
+  w = Cw.new; w.start; w.openness = 255; [w, it]
+end
+[true, false].each do |others|
+  H.others = others; H.rape = :hide
+  check "'Rape' hidden in all #{mine.size} places#{' (other choices kept)' unless others}", mine.size > 60 && mine.all? { |c| shown.call(c); $game_message.choices.size > 0 && !$game_message.choices.include?("Rape") }
+  H.rape = :grey
+  wrong = mine.reject do |c|
+    w, it = shown.call(c); at = $game_message.choices.index("Rape"); next false unless at
+    w.select_symbol(:choice); w.instance_variable_set(:@index, at)
+    $HELD = []; Input.update; $HELD = [:C]; Input.update; w.update; $HELD = []; Input.update
+    stuck = w.active && it.instance_variable_get(:@branch)[0].nil?
+    rest = (0...w.item_max).reject { |n| n == at }.all? { |n| w.command_enabled?(n) }
+    # Another one still works, and leads where it did.
+    n = (0...w.item_max).find { |x| x != at }; w.instance_variable_set(:@index, n); w.activate
+    $HELD = [:C]; Input.update; w.update; $HELD = []; Input.update
+    to = it.instance_variable_get(:@branch)[0]
+    text = c[2][c[3]].parameters[0][to] if to
+    stuck && rest && !w.command_enabled?(at) && [text, H::REWORDED[text]].include?($game_message.choices[n]) && text != "Rape"
+  end
+  check "  greyed out: there, Enter does nothing on it, the others work#{': ' + wrong.first(3).map { |c| c[0, 2] }.inspect unless wrong.empty?}", wrong.empty?
+end
+c = choices.find { |_, _, l, j| l[j].parameters[0].include?("Buy her body") }; H.others = true; shown.call(c)
+check "  the other scene choices are still gone", !$game_message.choices.include?("Buy her body")
+H.others = false; shown.call(c); check "  and stay when 'Remove choices' is off", $game_message.choices.include?("Buy her body")
+H.on = false; H.others = true; w, = shown.call(mine[0]); check "  mod off: nothing is greyed out", (0...w.item_max).all? { |n| w.command_enabled?(n) }
+H.on = true; H.rape = :hide; $game_message.clear
 
 # No choice that still shows a scene's name, and nothing that starts one.
 ran = []

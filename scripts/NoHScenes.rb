@@ -9,6 +9,8 @@
 #      any save.
 #    - Removes the choices that lead to one, such as forcing yourself on
 #      somebody. The other choices stay as they were.
+#    - The "Rape" choice has a setting of its own: gone completely, or
+#      still there but greyed out, so it can't be picked.
 #    - Skips the bathing events by the Holy Forest.
 #
 #  GOOD TO KNOW
@@ -37,6 +39,8 @@ module NoHScenes
 
   ENABLED      = true  # false = the game's own setting decides
   HIDE_CHOICES = true  # also remove the choices that lead to a scene
+  RAPE_CHOICE  = :hide # :hide = that choice is gone, :grey = it's greyed out and
+                       # can't be picked. Either way, also without HIDE_CHOICES.
   SKIP_BATHS   = true  # also skip the bathing events
 
   #============================================================================
@@ -50,7 +54,8 @@ module NoHScenes
   # On while a bathing event has been seen; the game shows each one once.
   BATH_SWITCHES = [510, 512, 514, 517, 519, 521, 523, 525, 527]
 
-  HIDDEN = ["Rape", "Undress her", "Reward me with your body", "Make love", "Make love with the two",
+  RAPE   = "Rape"
+  HIDDEN = ["Undress her", "Reward me with your body", "Make love", "Make love with the two",
             "Become my sex slave", "Make her into a sex slave", "Buy her body"]
 
   # Needed to get on with the game, so they're reworded instead. What's said
@@ -79,14 +84,24 @@ module NoHScenes
     SCENES.include?(event) || (BATHS.include?(event) && opt(:SKIP_BATHS))
   end
 
+  # Still in the list, but it can't be picked.
+  def self.greyed?(text)
+    text == RAPE && opt(:ENABLED) && opt(:RAPE_CHOICE) == :grey
+  end
+
   # The choices to show, as [original number, text], or nil to leave the
   # list alone.
   def self.choices(list)
-    return nil unless opt(:ENABLED) && opt(:HIDE_CHOICES)
+    return nil unless opt(:ENABLED)
+    others = opt(:HIDE_CHOICES)
     map  = $game_map.map_id
     kept = []
     list.each_with_index do |text, i|
-      if map == HOTEL_ROOM && text == "Make love"
+      if text == RAPE
+        kept << [i, text] if greyed?(text)
+      elsif !others
+        kept << [i, text]
+      elsif map == HOTEL_ROOM && text == "Make love"
         kept << [i, "Leave the room"]
       elsif !HIDDEN.include?(text) && !(map == HOTEL && text == "Stay")
         kept << [i, REWORDED[text] || text]
@@ -135,7 +150,7 @@ class Game_Interpreter
     $game_message.choice_proc = Proc.new do |n|
       picked = kept[n] ? kept[n][0] : n   # n is 4 for "when cancelled"
       @branch[@indent] = picked
-      @nohscenes_quiet = @indent if kept[n] && NoHScenes::QUIET.include?(params[0][picked])
+      @nohscenes_quiet = @indent if kept[n] && kept[n][1] != params[0][picked] && NoHScenes::QUIET.include?(params[0][picked])
     end
   end
 
@@ -153,5 +168,25 @@ class Game_Interpreter
   def clear
     nohscenes_clear
     @nohscenes_quiet = nil
+  end
+end
+
+class Window_ChoiceList < Window_Command
+  #--------------------------------------------------------------------------
+  # * A greyed out choice: Enter only buzzes on it
+  #--------------------------------------------------------------------------
+  alias nohscenes_make_command_list make_command_list
+  def make_command_list
+    nohscenes_make_command_list
+    @list.each { |c| c[:enabled] = false if NoHScenes.greyed?(c[:name]) }
+  end
+
+  alias nohscenes_draw_item draw_item
+  def draw_item(index)
+    return nohscenes_draw_item(index) if command_enabled?(index)
+    reset_font_settings
+    change_color(normal_color, false)
+    draw_text(item_rect_for_text(index), command_name(index))
+    change_color(normal_color)
   end
 end
