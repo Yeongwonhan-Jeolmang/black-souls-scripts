@@ -42,6 +42,14 @@ SCREENS = [
   ['BonfireTeleport', [0x7A],       [0x10, 0x7A], :bonfiretp_check_open,  :Scene_BonfireTeleport],
   ['ModMenu',         [0x4D],       [0x4E],       :modmenu_check_open,    :Scene_ModMenu],
 ]
+# Mods with a screen on a plain key needn't be in the list.
+MOD_FILES.each do |f|
+  name, src = File.basename(f, '.rb'), File.read(f, encoding: 'UTF-8')
+  look, scene = src[/def (\w+_check_open)$/, 1], src[/SceneManager\.call\((Scene_\w+)\)\n  end/, 1]
+  next if SCREENS.any? { |n, *_| n == name } || !look || !scene || !Object.const_get(name).const_defined?(:OPEN_KEY)
+  key = Object.const_get(name)::OPEN_KEY
+  SCREENS << [name, [key], [0x10, key], look.to_sym, scene.to_sym]
+end
 SCREENS.each do |name, keys, other, meth, scene|
   next unless has(name)
   mod = Object.const_get(name)

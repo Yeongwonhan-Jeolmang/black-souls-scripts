@@ -37,7 +37,7 @@ end
 # uses them (each test started a little slower for reading them up front).
 LAZY_DATA = %w[Animations.rvdata2]
 class LazyData < BasicObject
-  def initialize(f); @f = f; end
+  def initialize(f); @f = ::File.expand_path(f); end   # the test may move to another folder
   def __real; @real ||= ::Marshal.load(::File.binread(@f)); end
   def method_missing(*a, &b); __real.__send__(*a, &b); end
   def respond_to_missing?(*a); __real.respond_to?(*a); end
@@ -90,17 +90,28 @@ class Tone
     @red, @green, @blue, @gray = r, g, b, gr
   end
 end
-class Color; def ==(o); o.is_a?(Color) && to_a == o.to_a; end; end
-class Rect; def set(*a); initialize(*a); end; def empty; set(0,0,0,0); end; end
+class Color
+  def ==(o); o.is_a?(Color) && to_a == o.to_a; end
+  # Without numbers it's see-through black, and the parts stay between 0 and 255.
+  def initialize(*a)
+    a = [0, 0, 0, 0] if a.empty?
+    self.red, self.green, self.blue, self.alpha = a[0], a[1], a[2], a[3] || 255
+  end
+  %w[red green blue alpha].each { |n| define_method(n + '=') { |v| instance_variable_set('@' + n, [[v, 0].max, 255].min) } }
+end
+class Rect; def set(*a); a = a[0].to_a if a[0].is_a?(Rect); initialize(*a); end; def empty; set(0,0,0,0); end; def ==(o); o.is_a?(Rect) && to_a == o.to_a; end; end
 class Font; def self.exist?(n); true; end; def dup; Marshal.load(Marshal.dump(self)) rescue super; end; end
 class Bitmap
   def blur; end; def radial_blur(*a); end; def hue_change(*a); end
   def get_pixel(*a); Color.new; end; def set_pixel(*a); end
   def clear_rect(*a); end; def font=(f); @font = f; end
 end
-class Viewport; def initialize(*a); @z = 0; @ox = @oy = 0; @rect = Rect.new(*(a.size == 4 ? a : [0,0,640,480])); @color = Color.new; @tone = Tone.new; end; def update; end
-  attr_accessor :color, :tone; def update; end; def flash(*a); end; def disposed?; false; end; end
-class Sprite; def flash(*a); end; def bush_depth=(v); end; def wave_amp=(v); end; def angle=(v); end; def mirror=(v); end; def angle; 0; end; def mirror; false; end; end
+class Viewport; def initialize(*a); @z = 0; @ox = @oy = 0; @visible = true; @rect = a[0].is_a?(Rect) ? a[0].dup : Rect.new(*(a.size == 4 ? a : [0,0,640,480])); @color = Color.new; @tone = Tone.new; end; def update; end
+  attr_accessor :color, :tone; def update; end; def flash(*a); end; def dispose; @disposed = true; end; def disposed?; !!@disposed; end; end
+class Sprite
+  attr_accessor :bush_depth, :bush_opacity, :wave_amp, :wave_length, :wave_speed, :wave_phase, :angle, :mirror
+  def flash(*a); end
+end
 class Plane < Sprite; end
 class Tilemap
   attr_accessor :bitmaps, :map_data, :flash_data, :flags, :ox, :oy, :visible, :viewport
@@ -140,7 +151,7 @@ module Input
   def self.push(k); @trig[k] = true; end
 end
 module Graphics
-  @frame_count = 0
+  @frame_count = 0; @frame_rate = 60; @brightness = 255
   class << self; attr_accessor :frame_count, :brightness, :frame_rate; end
   def self.update; @frame_count += 1; end
   def self.resize_screen(*a); end
@@ -220,14 +231,20 @@ module Audio
   end
 end
 class RPG::UsableItem
-  def need_selection?; [1, 7, 9].include?(@scope); end
-  def for_one?; [1, 3, 7, 9].include?(@scope); end
-  def for_all?; [2, 8, 10].include?(@scope); end
   class Damage; def none?; @type == 0; end; def to_hp?; [1, 3, 5].include?(@type); end
     def to_mp?; [2, 4, 6].include?(@type); end; def recover?; [3, 4].include?(@type); end
     def drain?; [5, 6].include?(@type); end; def sign; recover? ? -1 : 1; end; def eval(a, b, v); [Kernel.eval(@formula), 0].max * sign rescue 0; end; end
 end
-class RPG::Class; def exp_for_level(l); l * 100; end; end
+class RPG::Class
+  def exp_for_level(level)
+    lv = level.to_f
+    basis, extra, acc_a, acc_b = @exp_params.map { |v| v.to_f }
+    (basis * (lv - 1) ** (0.9 + acc_a / 250) * lv * (lv + 1) / (6 + lv ** 2 / 50 / acc_b) + (lv - 1) * extra).round.to_i
+  end
+end
+class RPG::Weapon; def performance; params[2] + params[4] + params.inject(0) { |sum, v| sum + v }; end; end
+class RPG::Armor;  def performance; params[3] + params[5] + params.inject(0) { |sum, v| sum + v }; end; end
+class RPG::Animation; def to_screen?; @position == 3; end; end
 class Color; def self._load(s); r = s.unpack('E4'); new(*r); end; def _dump(l); to_a.pack('E4'); end; end
 class Tone; def self._load(s); new(*s.unpack('E4')); end; def _dump(l); [@red, @green, @blue, @gray].pack('E4'); end; end
 # Window.png's palette isn't needed for any check: every colour is white.
@@ -236,14 +253,21 @@ class Bitmap
 end
 class Sprite
   alias _full_init initialize
-  def initialize(*a); _full_init(*a); @color = Color.new; @tone = Tone.new; @src_rect = Rect.new; end
+  def initialize(*a); _full_init(*a); @color = Color.new; @tone = Tone.new; @src_rect = Rect.new; @zoom_x = @zoom_y = 1.0; @angle = 0; @mirror = false; @blend_type = 0; @bush_depth = @wave_amp = 0; end
+end
+# A picture in the Graphics folder, by its name without the extension. Windows
+# doesn't mind "Iconset" for "IconSet", so this doesn't either.
+def same_name(n); n.to_s.dup.force_encoding('UTF-8').scrub.unicode_normalize.downcase; end
+PICTURES = Hash.new { |h, dir| h[dir] = Hash[(Dir.children(dir) rescue []).sort.reverse.map { |f| [same_name(File.basename(f, '.*')), File.join(dir, f)] }] }
+def picture_file(rel)
+  PICTURES[File.join(GFX, File.dirname(rel))][same_name(File.basename(rel))]
 end
 class Bitmap
   alias _stub_init initialize
   def initialize(a, b = nil)
     if a.is_a?(String) && !File.exist?(a)
       rel = a.sub(%r{^Graphics/}, '')
-      found = Dir[File.join(GFX, rel + '.*')].first
+      found = picture_file(rel)
       if found then a = found else return _stub_init(32, 32) end
     end
     _stub_init(a, b)

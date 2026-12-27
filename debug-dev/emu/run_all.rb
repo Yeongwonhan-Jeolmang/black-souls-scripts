@@ -112,7 +112,7 @@ runs.each_with_index do |(label, _), i|
   lines  = out.lines.grep(/\b(PASS|FAIL)\b/)
   passes = lines.count { |l| l =~ /^\s*PASS\b/ }
   fails  = lines.select { |l| l =~ /^\s*FAIL\b/ }
-  crash  = out.lines.find { |l| l =~ /\(\w*Error\)|\(\w*Exception\)/ }
+  crash  = out.lines.find { |l| l =~ /\([\w:]*(Error|Exception|Stuck)\)/ }
   ok = status.success? && fails.empty? && !crash
   failed += 1 unless ok
   note = ok ? "#{passes} checks" : (crash ? "CRASHED: #{crash.strip[0, 100]}" : "#{fails.size} of #{passes + fails.size} checks failed")

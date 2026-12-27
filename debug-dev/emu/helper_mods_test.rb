@@ -136,7 +136,6 @@ w.dispose; set(ChoiceNotes, false); w = ask(10, 26, 4, 0, 0); check "off: no not
 
 puts "Enemy Weaknesses"
 class AnySpriteset; def method_missing(*a); nil; end; def respond_to?(*a); true; end; end
-class << Graphics; def frame_rate; 60; end; end unless Graphics.respond_to?(:frame_rate) && Graphics.frame_rate
 fresh(27); tr = $data_troops.compact.find { |t| t.members.size >= 3 }
 BattleManager.setup(tr.id, true, true); SceneManager.call(Scene_Battle); b = SceneManager.scene
 b.instance_variable_set(:@spriteset, AnySpriteset.new); b.create_all_windows

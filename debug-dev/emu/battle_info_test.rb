@@ -6,7 +6,6 @@ require_relative 'talk'
 def win(s, n); s.instance_variable_get(n); end
 def texts(w); w.contents.ops.select { |o| o[0] == 'text' }.map { |o| o[5] }.join(' | '); end
 class AnySpriteset; def method_missing(*a); nil; end; def respond_to?(*a); true; end; end
-class << Graphics; def frame_rate; 60; end; end unless Graphics.respond_to?(:frame_rate) && Graphics.frame_rate
 class Game_Battler   # the dice, when a test wants to choose how they fall
   attr_accessor :dice
   def rand(*a); n = a[0]; return Kernel.rand(*a) if @dice.nil? || !n.is_a?(Integer) || n <= 0; @dice == :low ? 0 : n - 1; end
@@ -69,7 +68,8 @@ BattleManager.instance_variable_set(:@actor_index, 0)
 box = win(b, :@damagepreview_window); target = win(b, :@enemy_window); skill = win(b, :@skill_window); items = win(b, :@item_window)
 b.damagepreview_refresh; check "nothing while you choose a command", !box.visible
 hero.input.set_attack; target.refresh; target.show; target.activate; target.select(0); b.damagepreview_refresh
-check "aiming: #{texts(box)}", box.visible && texts(box) =~ /damage/ && box.y + box.height == target.y
+check "aiming: #{texts(box)}", box.visible && texts(box) =~ /damage/ && box.y + box.height < 335   # clear of the enemies' HP bars
+
 $game_troop.alive_members[1].hp = 1; target.select(1); b.damagepreview_refresh
 check "  the next enemy, with 1 HP: #{texts(box)}", texts(box).include?("Kills it")
 heal = $data_skills.compact.find { |s| s.for_opponent? && s.damage.type == 0 && s.for_one? }; hero.input.set_skill(heal.id); b.damagepreview_refresh

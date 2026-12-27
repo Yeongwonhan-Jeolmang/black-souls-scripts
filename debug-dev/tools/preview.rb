@@ -6,9 +6,9 @@
 require_relative '../config'
 ARGV.replace([])
 require_relative '../emu/harness'
+require_relative '../emu/snapshot'
 require 'fileutils'
 OUT = File.join(Cfg::ROOT, 'work', 'preview')
-FileUtils.rm_rf(OUT)
 FileUtils.mkdir_p(OUT)
 
 $keys = []
@@ -18,21 +18,9 @@ class << Input
   def press?(k);   false;             end
 end
 
-def windows
-  $WINDOWS.reject(&:disposed?).select { |w| w.visible && w.openness > 0 && w.contents }.sort_by { |w| w.z || 0 }.map do |w|
-    { x: w.x, y: w.y, w: w.width, h: w.height, ox: w.ox, oy: w.oy, cursor: w.cursor_rect.to_a, ops: w.contents.ops }
-  end
-end
-
-def sprites(without = [])
-  ($SPRITES - without).reject { |s| s.disposed? || !s.visible || s.bitmap.nil? }.sort_by { |s| s.z || 0 }.map do |s|
-    { x: s.x, y: s.y, ox: s.ox, oy: s.oy, zx: s.zoom_x || 1, zy: s.zoom_y || 1, w: s.bitmap.width, h: s.bitmap.height, ops: s.bitmap.ops.reject { |o| o[0] =~ /blt/ } }
-  end
-end
-
 # area = a map picture behind it all: [map, x, y, width, height on the screen, left, top, tiles wide, tiles high]
 def save(name, area = nil, without = [])
-  File.write(File.join(OUT, name + '.json'), JSON.dump(windows: windows, sprites: sprites(without), area: area))
+  Snapshot.save(File.join(OUT, name + '.json'), area, without)
   puts name
 end
 

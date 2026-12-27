@@ -63,6 +63,14 @@ end
     text = c[2][c[3]].parameters[0][to] if to
     stuck && rest && !w.command_enabled?(at) && [text, H::REWORDED[text]].include?($game_message.choices[n]) && text != "Rape"
   end
+  H.rape = :off
+  same = mine.all? do |c|
+    w, it = shown.call(c); at = $game_message.choices.index("Rape"); next false unless at && w.command_enabled?(at)
+    w.instance_variable_set(:@index, at); $HELD = []; Input.update; $HELD = [:C]; Input.update; w.update; $HELD = []; Input.update
+    to = it.instance_variable_get(:@branch)[0]
+    to && c[2][c[3]].parameters[0][to] == "Rape" && NoHScenes.skip?(H::SCENES[0])
+  end
+  check "  off: there and works as in the game, scenes still skipped", same
   check "  greyed out: there, Enter does nothing on it, the others work#{': ' + wrong.first(3).map { |c| c[0, 2] }.inspect unless wrong.empty?}", wrong.empty?
 end
 c = choices.find { |_, _, l, j| l[j].parameters[0].include?("Buy her body") }; H.others = true; shown.call(c)

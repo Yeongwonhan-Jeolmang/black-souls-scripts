@@ -10,7 +10,8 @@
 #    - Removes the choices that lead to one, such as forcing yourself on
 #      somebody. The other choices stay as they were.
 #    - The "Rape" choice has a setting of its own: gone completely, or
-#      still there but greyed out, so it can't be picked.
+#      still there but greyed out, so it can't be picked. Or off:
+#      then it's left as the game has it. The scene is still skipped.
 #    - Skips the bathing events by the Holy Forest.
 #
 #  GOOD TO KNOW
@@ -41,6 +42,7 @@ module NoHScenes
   HIDE_CHOICES = true  # also remove the choices that lead to a scene
   RAPE_CHOICE  = :hide # :hide = that choice is gone, :grey = it's greyed out and
                        # can't be picked. Either way, also without HIDE_CHOICES.
+                       # :off = left as the game has it, also with HIDE_CHOICES
   SKIP_BATHS   = true  # also skip the bathing events
 
   #============================================================================
@@ -98,7 +100,7 @@ module NoHScenes
     kept = []
     list.each_with_index do |text, i|
       if text == RAPE
-        kept << [i, text] if greyed?(text)
+        kept << [i, text] unless opt(:RAPE_CHOICE) == :hide
       elsif !others
         kept << [i, text]
       elsif map == HOTEL_ROOM && text == "Make love"

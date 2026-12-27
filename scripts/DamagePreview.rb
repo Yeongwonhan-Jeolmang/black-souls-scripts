@@ -298,7 +298,7 @@ class Scene_Battle < Scene_Base
       item = user.input && user.input.item
       foe  = @enemy_window.enemy
       return nil unless foe && DamagePreview.attack?(item)
-      return [damagepreview_cache(user, item, [foe]) { DamagePreview.one(user, item, foe) }, @enemy_window.y - @damagepreview_window.height]
+      return [damagepreview_cache(user, item, [foe]) { DamagePreview.one(user, item, foe) }, damagepreview_top]
     end
     if @actor_window.active
       item = user.input && user.input.item
@@ -317,6 +317,12 @@ class Scene_Battle < Scene_Base
     low  = list.cursor_rect.y > (list.height - list.standard_padding * 2) / 2
     [damagepreview_cache(user, item, foes) { heal ? DamagePreview.heal_all(user, item) : DamagePreview.everyone(user, item, foes) },
      low ? list.y : list.y + list.height - @damagepreview_window.height]
+  end
+
+  # Below what else is at the top. At the bottom it would cover the enemies'
+  # HP bars.
+  def damagepreview_top
+    [@help_window, @enemyweakness_window, @turnorder_window].map { |w| w && !w.disposed? && w.visible ? w.y + w.height : 0 }.max
   end
 
   def damagepreview_cache(user, item, foes)

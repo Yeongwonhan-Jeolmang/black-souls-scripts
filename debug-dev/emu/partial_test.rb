@@ -4,8 +4,9 @@ require_relative '../config'
 ARGV.replace(%w[GodMode ModMenu].map { |m| Cfg.mod(m) })
 require_relative 'harness'
 ents = ModMenu.entries
-check "all 41 entries listed", ents.size == 41
-check "the missing ones say so", ents.reject(&:available?).map(&:missing).sort == %w[AlwaysEscape.rb BonfireTeleport.rb BorderlessFullscreen.rb BossTracker.rb ChestFinder.rb ChoiceNotes.rb DamagePreview.rb EndingTracker.rb EnemyHPDisplay.rb EnemyWeakness.rb ExitLabels.rb FairyTaleTracker.rb FreeUpgrades.rb InfiniteFlasks.rb InfiniteItems.rb ItemGiver.rb KeepEverything.rb KeepLevelling.rb KeepSouls.rb KillConfirm.rb Loadouts.rb LostSouls.rb LoyalCompanions.rb MessageBacklog.rb NoDeadlines.rb NoHScenes.rb NoHunters.rb NoSin.rb OneHitKill.rb PeacefulCovenants.rb QuestTracker.rb RemoteEzwald.rb RouteFinder.rb ShopAnywhere.rb SkeletonKey.rb SoulEditor.rb StealthMode.rb TurnOrder.rb WorldMap.rb]
+files = Cfg::SLOTS.map { |_, f| f + '.rb' } - %w[ModMenu.rb PickupFix.rb]
+check "all #{files.size} mods and the hotkeys are listed", ents.size == files.size + 1
+check "the missing ones say so", ents.reject(&:available?).map(&:missing).sort == (files - ['GodMode.rb']).sort
 sc = Scene_ModMenu.new; SceneManager.instance_variable_set(:@scene, sc); sc.start
 list = sc.instance_variable_get(:@list)
 ["Keep Souls", "Item Giver"].each do |l|

@@ -40,9 +40,8 @@ end
 
 require_relative 'real_keys'
 
-SCREENS = [Scene_ModMenu, Scene_QuestTracker, Scene_FairyTaleTracker, Scene_BossTracker, Scene_EndingTracker, Scene_ChestFinder,
-           Scene_RouteFinder, Scene_WorldMap, Scene_MessageBacklog, Scene_ItemGiver, Scene_SoulEditor, Scene_BonfireTeleport,
-           Scene_RemoteEzwald, Scene_ShopAnywhere, Scene_ShopSearch, Scene_Loadouts]
+# Every screen the mods add.
+SCREENS = MOD_FILES.map { |f| File.read(f, encoding: 'UTF-8').scan(/^class (Scene_\w+) < Scene_MenuBase/) }.flatten.map { |n| Object.const_get(n) }
 KEYS  = [:UP, :DOWN, :DOWN, :LEFT, :RIGHT, :L, :R, :A, :C, :C, :B]
 TYPED = (0x30..0x39).to_a + (0x60..0x69).to_a + [0x08, 0x2E]
 

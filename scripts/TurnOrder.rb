@@ -179,8 +179,10 @@ class Scene_Battle < Scene_Base
       w.visible = false
       return
     end
-    # Below what else is at the top.
+    # Below what else is at the top. While you look at the enemies one by one
+    # there's no room for both: it would cover your commands.
     other = @enemyweakness_window
+    return w.visible = false if !aiming && other && !other.disposed? && other.visible
     y = 0
     y = @help_window.y + @help_window.height if @help_window && @help_window.visible
     y = other.y + other.height if other && !other.disposed? && other.visible

@@ -6,7 +6,6 @@ require_relative 'talk'
 def win(s, n); s.instance_variable_get(n); end
 def texts(w); w.contents.ops.select { |o| o[0] == 'text' }.map { |o| o[5] }.join(' | '); end
 class AnySpriteset; def method_missing(*a); nil; end; def respond_to?(*a); true; end; end
-class << Graphics; def frame_rate; 60; end; end unless Graphics.respond_to?(:frame_rate) && Graphics.frame_rate
 class Game_Battler   # the dice, when a test wants to choose how they fall
   attr_accessor :dice
   def rand(*a); n = a[0]; return Kernel.rand(*a) if @dice.nil?; return 0.999 if n.nil?; @dice == :low ? 0 : n - 1; end
@@ -84,8 +83,23 @@ heals.each { |s| [0, 1].each { |full| $game_party.members.each { |m| m.instance_
 check "every line fits#{wide.first(3).inspect unless wide.empty?}", wide.empty?
 list.deactivate; list.visible = false
 
+mana = $data_items[2]; pal.instance_variable_set(:@hp, 1); pal.instance_variable_set(:@mp, pal.mmp - 1)
+check "MP: #{(l = D.heal_one(user, mana, pal))[0]}, #{l[2]}", l[2] == "#{D.healing(user, mana, pal)[2] - 1} MP wasted"
+pal.instance_variable_set(:@mp, 0); check "  nothing wasted when it's empty", D.heal_one(user, mana, pal)[2].start_with?("Nothing wasted")
+low, high = D.healing(user, heal, pal); need = lambda { |n| pal.instance_variable_set(:@hp, pal.mhp - n); D.heal_one(user, heal, pal)[2] }
+pal.define_singleton_method(:mhp) { 5000 }
+check "between the lowest and highest: #{need[low + 10]}", need[low + 10] == "up to #{high - low - 10} HP wasted"
+check "  below both: #{need[low - 10]}", need[low - 10] == "10-#{high - low + 10} HP wasted"
+pair = [0, 1].map { Game_Enemy.new(0, $data_troops[three].members[0].enemy_id) }; pair[0].letter = "1"; pair[1].letter = "2"; pair.each { |e| e.plural = true }
+area = $data_skills.compact.find { |s| D.attack?(s) && s.for_all? && !s.for_random? && s.stype_id == 2 }
+q = D.numbers(user, area, pair[0]); pair.each { |e| e.define_singleton_method(:mhp) { 99_999 } }
+pair[0].instance_variable_set(:@hp, q.low); pair[1].instance_variable_set(:@hp, q.high); l = D.everyone(user, area, pair)
+check "everyone: #{l[2]}", l[2] == "Kills #{pair[0].name}. Might kill #{pair[1].name}"
+OneHitKill.instance_variable_set(:@enabled, true); foe = $game_troop.members[0]
+check "One-Hit Kill: #{D.one(user, $data_skills[user.attack_skill_id], foe)[0]}", D.one(user, $data_skills[user.attack_skill_id], foe)[0] == "#{foe.hp} damage"; OneHitKill.instance_variable_set(:@enabled, false)
+
 puts "Turn Order: hits before you"
-wrong = []; seen = Hash.new(0); fits = []
+wrong = []; seen = Hash.new(0); fits = []; marks_off = []
 [[], [13], [21, 19, 28]].each do |friends|
   $data_troops.compact.select { |t| t.members.size > 0 }.sample(80, :random => Random.new(2)).each do |t|
     fresh(27); friends.each { |i| $game_party.add_actor(i) }
@@ -94,6 +108,12 @@ wrong = []; seen = Hash.new(0); fits = []
     next unless who.actor?
     BattleManager.instance_variable_set(:@actor_index, who.index)
     strip = win(b, :@turnorder_window); strip.show_order(0)
+    # The marks: every enemy drawn before your next turn, nobody after it.
+    names = ops_now = strip.contents.ops.select { |o| o[0] == 'text' && o[5] != "→" && o[5] !~ /before you/ }.map { |o| o[5] }
+    order = TurnOrder.forecast(40)[0, names.size]; again = order[1..-1].index(who); again = again ? again + 1 : names.size
+    want = order[0...again].count { |x| x.enemy? && x.movable? }
+    got  = strip.contents.ops.count { |o| o[0] == 'fill' && o[4] == 22 }
+    marks_off << [t.id, got, want] unless got == want
     say = texts(strip)[/(\d+|No) hits? before you/, 1]
     ops = strip.contents.ops.select { |o| o[0] == 'text' }; marked = strip.contents.ops.count { |o| o[0].to_s.include?('fill') && o[4].to_i == 22 }
     fits << t.id if ops.any? { |o| o[5].strip.size > 0 && (o[11] > o[3] * 1.05 || o[1] + o[3] > strip.contents.width) }
@@ -106,6 +126,7 @@ wrong = []; seen = Hash.new(0); fits = []
   end
 end
 check "right in #{seen.values.inject(:+)} fights (hits: #{seen.sort.inspect})#{wrong.first(4).inspect unless wrong.empty?}", wrong.empty? && seen.size > 2
+check "  the red marks are on those and no others#{marks_off.first(3).inspect unless marks_off.empty?}", marks_off.empty?
 check "  and it all fits#{fits.first(4).inspect unless fits.empty?}", fits.empty?
 strip = win(b, :@turnorder_window); set(TurnOrder, false, :COUNT); strip.show_order(0); check "  it can be switched off", !texts(strip).include?("before you"); set(TurnOrder, true, :COUNT)
 
@@ -140,7 +161,7 @@ puts "Enemy HP Display: turns of statuses"
 b = fight(three); foe = $game_troop.members[0]
 Pic = Struct.new(:battler, :x, :y, :height); pics = $game_troop.members.map { |e| Pic.new(e, 100 + 150 * e.index, 280, 90) }
 bar = Sprite_EnemyStatus.new(Viewport.new, pics)
-nums = lambda { bar.bitmap.ops.select { |o| o[0] == 'text' && o[3] == 23 }.map { |o| o[5] } }
+nums = lambda { bar.bitmap.ops.select { |o| o[0] == 'text' && o[4] == 15 }.map { |o| o[5] } }
 bar.update; check "no statuses: no numbers", nums.call.empty?
 foe.add_state(2); foe.add_state(3); foe.add_state(8); foe.add_buff(2, 4)
 left = lambda { foe.states.map { |s| n = win(foe, :@state_turns)[s.id]; s.auto_removal_timing == 0 ? nil : n }.compact + [win(foe, :@buff_turns)[2]] }
@@ -149,4 +170,13 @@ first = nums.call; foe.atb_state_on_action_end; bar.update; check "  after the e
 ends = win(foe, :@state_turns)[3]; ends.times { check("  blind until its count is over", foe.state?(3)) if ends == 0; foe.atb_state_on_action_end }; check "  and when it reaches 0, the status is gone", !foe.state?(3)
 set(EnemyHPDisplay, false, :TURNS); foe.add_state(3); bar.update; check "it can be switched off", nums.call.empty?; set(EnemyHPDisplay, true, :TURNS)
 [4, 5, 6, 7].each { |i| foe.add_state(i) }; bar.instance_variable_set(:@page_count, 0); foe.hp -= 1; bar.update; one = nums.call; 61.times { bar.update }; check "more than four: the numbers change with the icons (#{one.inspect}, #{nums.call.inspect})", one.size <= 4 && nums.call.size <= 4 && one != nums.call
+
+# Enemies that stand close together: every bar can be read.
+[[100, 40], [200, 60], [150, 84], [150, 86], [100, 200]].each do |x, apart|
+  close = $game_troop.members.first(3).each_with_index.map { |e, i| e.hp = [e.hp, 1].max; Pic.new(e, x + apart * i, 280, 90) }
+  bar = Sprite_EnemyStatus.new(Viewport.new, close); bar.update
+  rows = bar.bitmap.ops.select { |o| o[0] == 'fill' && o[3] == Saba::SesUi::BAR_WIDTH + 4 }.map { |o| o[1, 4] }
+  touch = rows.each_cons(2).select { |p, q| p[0] < q[0] + q[2] && q[0] < p[0] + p[2] && p[1] < q[1] + q[3] && q[1] < p[1] + p[3] }
+  check "bars #{apart} apart: #{touch.empty? ? 'none on top of its neighbour' : touch.inspect}#{', all on one line' if rows.map { |q| q[1] }.uniq.size == 1}", rows.size == close.count { |q| q.battler.alive? } && touch.empty? && (apart < 85 || apart == 86 || rows.map { |q| q[1] }.uniq.size == 1)
+end
 finish

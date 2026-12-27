@@ -98,9 +98,14 @@ class Sprite_EnemyStatus < Sprite_Base
     y += Saba::SesUi::SHIFT_Y if shift
     font = self.bitmap.font
     old  = [font.size, font.color.dup, font.bold, font.outline]
-    font.size, font.color, font.bold, font.outline = 15, Color.new(255, 255, 255), true, true
+    font.size, font.color, font.bold, font.outline = 15, Color.new(255, 255, 255), false, false
     (list[(@page_count % pages) * most, most] || []).each_with_index do |n, i|
-      self.bitmap.draw_text(x + 21 * i, y + 9, 23, 16, n.to_s, 2) if n
+      next unless n
+      # The top right corner: the arrows for raised and lowered stats have
+      # white letters at the bottom.
+      wide = n > 9 ? 17 : 11
+      self.bitmap.fill_rect(x + 21 * i + 22 - wide, y, wide, 13, Color.new(0, 0, 0, 210))
+      self.bitmap.draw_text(x + 21 * i + 22 - wide, y - 1, wide, 15, n.to_s, 1)
     end
     font.size, font.color, font.bold, font.outline = old
   end
