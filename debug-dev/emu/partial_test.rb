@@ -4,8 +4,8 @@ require_relative '../config'
 ARGV.replace(%w[GodMode ModMenu].map { |m| Cfg.mod(m) })
 require_relative 'harness'
 ents = ModMenu.entries
-check "all 32 entries listed", ents.size == 32
-check "the missing ones say so", ents.reject(&:available?).map(&:missing).sort == %w[AlwaysEscape.rb BonfireTeleport.rb BorderlessFullscreen.rb BossTracker.rb ChestFinder.rb EndingTracker.rb EnemyHPDisplay.rb ExitLabels.rb FairyTaleTracker.rb FreeUpgrades.rb InfiniteFlasks.rb InfiniteItems.rb ItemGiver.rb KeepEverything.rb KeepLevelling.rb KeepSouls.rb KillConfirm.rb MessageBacklog.rb NoDeadlines.rb NoHScenes.rb NoHunters.rb NoSin.rb OneHitKill.rb PeacefulCovenants.rb QuestTracker.rb RouteFinder.rb SkeletonKey.rb SoulEditor.rb StealthMode.rb WorldMap.rb]
+check "all 37 entries listed", ents.size == 37
+check "the missing ones say so", ents.reject(&:available?).map(&:missing).sort == %w[AlwaysEscape.rb BonfireTeleport.rb BorderlessFullscreen.rb BossTracker.rb ChestFinder.rb ChoiceNotes.rb EndingTracker.rb EnemyHPDisplay.rb EnemyWeakness.rb ExitLabels.rb FairyTaleTracker.rb FreeUpgrades.rb InfiniteFlasks.rb InfiniteItems.rb ItemGiver.rb KeepEverything.rb KeepLevelling.rb KeepSouls.rb KillConfirm.rb LoyalCompanions.rb MessageBacklog.rb NoDeadlines.rb NoHScenes.rb NoHunters.rb NoSin.rb OneHitKill.rb PeacefulCovenants.rb QuestTracker.rb RemoteEzwald.rb RouteFinder.rb ShopAnywhere.rb SkeletonKey.rb SoulEditor.rb StealthMode.rb WorldMap.rb]
 sc = Scene_ModMenu.new; SceneManager.instance_variable_set(:@scene, sc); sc.start
 list = sc.instance_variable_get(:@list)
 ["Keep Souls", "Item Giver"].each do |l|

@@ -93,13 +93,19 @@ module QuestTracker
   # :lost, :jailed, :joined or :open
   def self.companion_state(c)
     return :jailed if c.jailed && sw(c.jailed) && !kill_switch?(c)
-    return :lost   if any?(c.lost)
+    return :lost   if any?(c.lost) && !waiting?(c)
     return :joined if sw(c.joined)
     closed?(c) ? :lost : :open
   end
 
+  # Victoria, found dead because of a deadline: No Deadlines brings her back.
+  def self.waiting?(c); c.name == "Victoria" && !sw(c.joined) && !deadlines?; end
+
   # Killed after being locked up.
   def self.kill_switch?(c); c.lost[0] && sw(c.lost[0]); end
+
+  # With the Loyal Companions mod on, 10 Sins or a robbery loses nobody.
+  def self.loyal?; defined?(LoyalCompanions) && LoyalCompanions.opt(:ENABLED); end
 
   # Quests that close by themselves once four princesses are dealt with, and so on.
   # With the No Deadlines mod on, getting far in the story loses nobody.
@@ -126,16 +132,16 @@ module QuestTracker
   WARNINGS = [
     Warning.new(:victoria1, "Victoria: before Fort Ivern",
       "Entering Fort Ivern without beating the Iron King\nloses her. He's in the House of Truth, as she is.",
-      lambda { open?("Victoria") && !sw(42) }, lambda { bosses >= 1 }),
+      lambda { deadlines? && open?("Victoria") && !sw(42) }, lambda { bosses >= 1 }),
     Warning.new(:victoria2, "Victoria: before the Knight in Armor",
       "Beating him in Fort Ivern loses her. Recruit her\nin the House of Truth first.",
-      lambda { open?("Victoria") && sw(42) }, lambda { true }),
+      lambda { deadlines? && open?("Victoria") && sw(42) }, lambda { true }),
     Warning.new(:goose1, "Goose: before your 4th major boss",
       "After four she turns into a beast. Free her with a\nMaster Key at the Behemoth Ranch.",
       lambda { deadlines? && open?("Goose") && !any?([124, 125]) }, lambda { bosses == 3 }),
     Warning.new(:goose2, "Goose: don't forgive her",
       "She's in the Abandoned Tent. Pick \"Don't forgive\"\nevery time, then ask her to stay.",
-      lambda { open?("Goose") && sw(149) }, lambda { true }),
+      lambda { !loyal? && open?("Goose") && sw(149) }, lambda { true }),
     Warning.new(:elma1, "Elma: beat the Pied Piper first",
       "The Match Shop fight starts on a visit after the\nKnight in Armor. If the Piper lives, she dies.",
       lambda { open?("Elma") && !sw(73) }, lambda { sw(46) && sw(106) }),
@@ -150,10 +156,10 @@ module QuestTracker
       lambda { deadlines? && open?("Catherine") && any?([197, 200]) }, lambda { princesses == 3 }),
     Warning.new(:catherine2, "Catherine: stay under 10 Sins",
       "At 10 or more, warping to the Holy Forest loses\nher. Ezwald removes Sins for 5,000 souls each.",
-      lambda { joined?("Catherine") }, lambda { sins >= 8 }),
+      lambda { !loyal? && joined?("Catherine") }, lambda { sins >= 8 }),
     Warning.new(:jeanne2, "Jeanne: stay under 10 Sins",
       "At 10 or more, talking to her in the Holy Forest\nturns her into a beast. See Ezwald first.",
-      lambda { joined?("Jeanne") }, lambda { sins >= 8 }),
+      lambda { !loyal? && joined?("Jeanne") }, lambda { sins >= 8 }),
     Warning.new(:elisabeth1, "Elisabeth: how you answer her",
       "She's offering a reward. She only joins you if you\nanswer \"There's no need\".",
       lambda { open?("Elisabeth") && sw(155) }, lambda { true }),

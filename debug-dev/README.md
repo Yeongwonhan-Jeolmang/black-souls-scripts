@@ -56,7 +56,8 @@ ruby integration.rb ..\..\Scripts.rvdata2     (the whole game from a built pack)
 | `pickup_test.rb` | Pickup Fix: reproduces the game's bug, then checks it's gone |
 | `small_test.rb` | Enemy HP Display in every fight, Infinite Items, Message Backlog |
 | `scenes_test.rb` | No H-Scenes with every choice in the game and every event that leads to a scene |
-| `story_mods_test.rb` | The seven Story scripts on the game's own events, each off and on |
+| `story_mods_test.rb` | The Story scripts on the game's own events, each off and on |
+| `helper_mods_test.rb` | Remote Ezwald, Shop Anywhere, Choice Notes on every choice in the game, Enemy Weaknesses for every enemy |
 | `sin_test.rb` | No Sin with every event step that adds a Sin |
 | `souls_test.rb` | Keep Souls with the game's real death event; the Soul Editor |
 | `teleport_test.rb` | All 23 bonfires, and the places Teleport stays closed |

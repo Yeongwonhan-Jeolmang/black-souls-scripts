@@ -54,6 +54,7 @@ class Game_Interpreter
   alias keeplevelling_setup_choices setup_choices
   def setup_choices(params)
     return keeplevelling_setup_choices(params) unless KeepLevelling.offer?(@list, params[0])
+    ChoiceNotes.read(self, params) if defined?(ChoiceNotes)
     ["Warp", "Level Up", "Leave"].each { |s| $game_message.choices.push(s) }
     $game_message.choice_cancel_type = 3
     $game_message.choice_proc = Proc.new do |n|

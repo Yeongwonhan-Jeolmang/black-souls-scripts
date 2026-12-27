@@ -77,7 +77,7 @@ module EndingTracker
 
   # true with you, false not yet, :lost for good
   def self.companion(c)
-    return :lost if any?(*c.lost)
+    return :lost if any?(*c.lost) && !(c.name == "Victoria" && !sw(c.joined) && !deadlines?)
     return true  if c.joined.nil? || sw(c.joined)
     (c.jailed && sw(c.jailed)) || missed?(c.name) ? :lost : false
   end

@@ -25,14 +25,15 @@ module Cfg
     ['Keep Souls', 'KeepSouls'], ['Always Escape', 'AlwaysEscape'], ['No Sin', 'NoSin'],
     ['Infinite Flasks', 'InfiniteFlasks'], ['Free Upgrades', 'FreeUpgrades'],
     ['No Hunters', 'NoHunters'], ['Skeleton Key', 'SkeletonKey'], ['Peaceful Covenants', 'PeacefulCovenants'],
-    ['No Deadlines', 'NoDeadlines'], ['Keep Levelling', 'KeepLevelling'], ['Keep Everything', 'KeepEverything'],
+    ['No Deadlines', 'NoDeadlines'], ['Loyal Companions', 'LoyalCompanions'], ['Keep Levelling', 'KeepLevelling'], ['Keep Everything', 'KeepEverything'],
     ['Kill Confirm', 'KillConfirm'],
     ['Sin & Quest Tracker', 'QuestTracker'], ['Fairy Tale Tracker', 'FairyTaleTracker'],
     ['Boss Tracker', 'BossTracker'], ['Ending Tracker', 'EndingTracker'],
-    ['Chest Finder', 'ChestFinder'], ['Exit Labels', 'ExitLabels'], ['No H-Scenes', 'NoHScenes'],
-    ['Enemy HP Display', 'EnemyHPDisplay'], ['Infinite Items', 'InfiniteItems'],
+    ['Chest Finder', 'ChestFinder'], ['Exit Labels', 'ExitLabels'], ['No H-Scenes', 'NoHScenes'], ['Choice Notes', 'ChoiceNotes'],
+    ['Enemy HP Display', 'EnemyHPDisplay'], ['Enemy Weaknesses', 'EnemyWeakness'], ['Infinite Items', 'InfiniteItems'],
     ['World Map', 'WorldMap'], ['Route Finder', 'RouteFinder'], ['Message Backlog', 'MessageBacklog'],
     ['Pickup Fix', 'PickupFix'], ['Borderless Fullscreen', 'BorderlessFullscreen'], ['Item Giver', 'ItemGiver'], ['Soul Editor', 'SoulEditor'], ['Bonfire Teleport', 'BonfireTeleport'],
+    ['Remote Ezwald', 'RemoteEzwald'], ['Shop Anywhere', 'ShopAnywhere'],
     ['Mod Menu', 'ModMenu'],
   ]
   SLOT_NAMES = SLOTS.map(&:first)

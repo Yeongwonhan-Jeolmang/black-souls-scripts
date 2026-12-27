@@ -77,6 +77,14 @@ bad = WorldMap.shown.map { |id|
 }.flatten.uniq
 check "World Map: text fits#{bad.empty? ? '' : ': ' + bad.join(' | ')}", bad.empty?
 MessageBacklog.log.clear; MessageBacklog.add(:say, "Black Arbiter Hein", ["A line " * 30], "", 0); MessageBacklog.add(:choice, nil, ["Yes"], "", 0)
+[lambda { $game_switches[167] = false }, lambda { $game_self_switches[[15, 10, "A"]] = true; $game_variables[38] = 99 }, lambda { $game_switches[167] = true }].each do |change|
+  change.call; s = open_scene(Scene_RemoteEzwald); w = s.instance_variable_get(:@command_window)
+  3.times { |i| w.select(i); s.update; tight("Remote Ezwald line #{i + 1}") }
+end
+ShopAnywhere::SELLERS.each { |x| ShopAnywhere.log[x.name] = true }
+s = open_scene(Scene_ShopAnywhere); w = s.instance_variable_get(:@list_window)
+check "Shop Anywhere: all nine listed", w.item_max == 9
+w.item_max.times { |i| w.select(i); s.update; tight("Shop Anywhere line #{i + 1}") }
 s = open_scene(Scene_MessageBacklog); tight("Message Backlog")
 s = open_scene(Scene_SoulEditor); tight("Soul Editor")
 c = s.instance_variable_get(:@command)

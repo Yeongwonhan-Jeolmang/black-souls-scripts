@@ -38,7 +38,7 @@ module ModSettings
 
   # Mods that start OFF until switched on in the menu.
   DEFAULT_OFF = [:KeepSouls, :AlwaysEscape, :NoSin, :InfiniteFlasks, :InfiniteItems, :FreeUpgrades,
-                 :NoHunters, :SkeletonKey, :PeacefulCovenants, :NoDeadlines, :KeepLevelling, :KeepEverything]
+                 :NoHunters, :SkeletonKey, :PeacefulCovenants, :NoDeadlines, :LoyalCompanions, :KeepLevelling, :KeepEverything]
 
   @keys = {}
 
@@ -181,6 +181,9 @@ module ModMenu
     "Item Giver"       => [:ItemGiver,       :OPEN_KEY,   false],
     "Soul Editor"      => [:SoulEditor,      :OPEN_KEY,   true],
     "Bonfire Teleport" => [:BonfireTeleport, :OPEN_KEY,   false],
+    "Remote Ezwald"    => [:RemoteEzwald,    :OPEN_KEY,   false],
+    "Shop Anywhere"    => [:ShopAnywhere,    :OPEN_KEY,   false],
+    "Enemy Weaknesses" => [:EnemyWeakness,   :OPEN_KEY,   false],
   }
 
   # A key as text: F1-F12, A-Z, 0-9, or the symbol's name (:F7).
@@ -241,7 +244,9 @@ module ModMenu
 
     setting_mod(l, :PeacefulCovenants, "Peaceful Covenants", "Snow White's covenant without killing the others.")
 
-    setting_mod(l, :NoDeadlines, "No Deadlines", "Elma, Jeanne, Catherine and Goose wait for you.")
+    setting_mod(l, :NoDeadlines, "No Deadlines", "No companion is lost by getting too far.")
+
+    setting_mod(l, :LoyalCompanions, "Loyal Companions", "Jeanne, Catherine and Goose don't leave you.")
 
     setting_mod(l, :KeepLevelling, "Keep Levelling", "Level up at bonfires once the Prayer Master's dead.") do |m| [
       bool(m, :ALWAYS, "Always at bonfires", "Also while he's still alive.")] end
@@ -253,6 +258,9 @@ module ModMenu
 
     setting_mod(l, :KillConfirm, "Kill Confirm", "Asks if you're sure when you pick Kill.")
 
+    setting_mod(l, :ChoiceNotes, "Choice Notes", "Shows what a choice does before you pick it.") do |m| [
+      bool(m, :ENDINGS, "Endings", "Also say when it locks an ending.")] end
+
     setting_mod(l, :NoHScenes, "No H-Scenes", "Skips every H-scene. The story still goes on.") do |m| [
       bool(m, :HIDE_CHOICES, "Remove choices", "Also remove the choices that lead to one."),
       bool(m, :SKIP_BATHS, "Skip bathing", "Also skip the bathing events.")] end
@@ -260,6 +268,10 @@ module ModMenu
     setting_mod(l, :EnemyHPDisplay, "Enemy HP Display", "Shows enemy HP numbers in battle.") do |m| [
       cycle(m, :FORMAT, "Number style", "How the HP is written.",
             { :current_max => "HP / max", :current => "HP", :percent => "%" })] end
+
+    setting_mod(l, :EnemyWeakness, "Enemy Weaknesses", "What enemies are weak and immune to, in battle.") do |m| [
+      bool(m, :ON_TARGET, "While picking a target", "Off: only with its key."),
+      bool(m, :STATUSES, "Statuses", "Also poison, sleep and so on.")] end
 
     setting_mod(l, :ExitLabels, "Exit Labels", "Shows where a door or path leads when you get close.") do |m| [
       bool(m, :SAME_ZONE, "Same-zone exits", "Also label exits that stay in the same zone.")] end
@@ -269,7 +281,7 @@ module ModMenu
       bool(m, :KEEP_SHAPE, "Keep the shape", "Black sides. Off: stretch over the whole screen."),
       bool(m, :SHARP, "Sharp pixels", "Even pixels. Off: bigger, but rough letters.")] end
 
-    l << Entry.new("Hotkeys", "Keep the mods' hotkeys working (F3-F11, L, N, R).",
+    l << Entry.new("Hotkeys", "Keep the mods' hotkeys working (F keys and letters).",
                    lambda { ModMenu.hotkeys? }, lambda { |v| ModMenu.hotkeys = v }, [], nil)
 
     if mod(:QuestTracker) && defined?(Scene_QuestTracker)
@@ -371,6 +383,24 @@ module ModMenu
       missing(l, "Bonfire Teleport", "BonfireTeleport")
     end
 
+    if mod(:RemoteEzwald) && defined?(Scene_RemoteEzwald)
+      l << Entry.new("Remote Ezwald", "Pay 5,000 souls to have a Sin removed.", nil, nil,
+                     [bool(mod(:RemoteEzwald), :WITHOUT_HIM, "Without him",
+                           "Also before you've met him, or when he's dead.")].compact,
+                     lambda { SceneManager.goto(Scene_RemoteEzwald); true })
+    else
+      missing(l, "Remote Ezwald", "RemoteEzwald")
+    end
+
+    if mod(:ShopAnywhere) && defined?(Scene_ShopAnywhere)
+      l << Entry.new("Shop Anywhere", "The shops of everyone you've met.", nil, nil,
+                     [bool(mod(:ShopAnywhere), :GONE_TOO, "Gone sellers too",
+                           "Also from those who died or left.")].compact,
+                     lambda { SceneManager.goto(Scene_ShopAnywhere); true })
+    else
+      missing(l, "Shop Anywhere", "ShopAnywhere")
+    end
+
     l.each { |e| e.key = hotkey_text(e.label) if e.available? }
     l
   end
@@ -415,7 +445,8 @@ end
   end
 end
 [:ItemGiver, :SoulEditor, :BonfireTeleport, :QuestTracker, :FairyTaleTracker,
- :BossTracker, :EndingTracker, :ChestFinder, :WorldMap, :RouteFinder, :MessageBacklog].each do |mn|
+ :BossTracker, :EndingTracker, :ChestFinder, :WorldMap, :RouteFinder, :MessageBacklog,
+ :RemoteEzwald, :ShopAnywhere, :EnemyWeakness].each do |mn|
   m = ModMenu.mod(mn)
   next unless m && m.respond_to?(:poll_key)
   m.singleton_class.class_eval do

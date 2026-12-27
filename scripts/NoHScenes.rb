@@ -129,6 +129,7 @@ class Game_Interpreter
       place  = kept.index { |i, _| i == cancel - 1 }
       cancel = place ? place + 1 : 0
     end
+    ChoiceNotes.read(self, params) if defined?(ChoiceNotes)
     kept.each { |_, text| $game_message.choices.push(text) }
     $game_message.choice_cancel_type = cancel
     $game_message.choice_proc = Proc.new do |n|

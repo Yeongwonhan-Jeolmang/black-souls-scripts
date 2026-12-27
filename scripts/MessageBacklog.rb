@@ -408,7 +408,7 @@ class Scene_Map < Scene_Base
   # Other mods' screens whose hotkeys are ignored while the log is open
   # (otherwise a key pressed while reading opens that screen and the log
   # is thrown away).
-  BACKLOG_BLOCKS = %w[ModMenu RouteFinder WorldMap QuestTracker FairyTaleTracker BossTracker EndingTracker ChestFinder ItemGiver SoulEditor BonfireTeleport]
+  BACKLOG_BLOCKS = %w[ModMenu RouteFinder WorldMap QuestTracker FairyTaleTracker BossTracker EndingTracker ChestFinder ItemGiver SoulEditor BonfireTeleport RemoteEzwald ShopAnywhere]
 
   def backlog_overlay_update
     Graphics.update
