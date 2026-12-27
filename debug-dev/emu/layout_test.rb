@@ -83,12 +83,20 @@ MessageBacklog.log.clear; MessageBacklog.add(:say, "Black Arbiter Hein", ["A lin
 end
 ShopAnywhere::SELLERS.each { |x| ShopAnywhere.log[x.name] = true }
 s = open_scene(Scene_ShopAnywhere); w = s.instance_variable_get(:@list_window)
-check "Shop Anywhere: all nine listed", w.item_max == 9
+check "Shop Anywhere: all nine listed, and the row to find an item", w.item_max == 10
 w.item_max.times { |i| w.select(i); s.update; tight("Shop Anywhere line #{i + 1}") }
 names = $data_weapons.compact.select { |x| !x.name.empty? && $game_party.members[0].equippable?(x) }.sort_by { |x| -x.name.size }
 rings = $data_armors.compact.select { |x| x.etype_id == 4 && !x.name.empty? }.sort_by { |x| -x.name.size }
 $data_skills.compact.select { |x| x.stype_id == 2 && x.name.size > 0 }.each { |x| Loadouts.hero.learn_skill(x.id) }
 5.times { |i| Loadouts.sets[i] = { :gear => [[:w, names[i].id], nil, nil, nil] + rings[i * 4, 4].map { |r| [:a, r.id] }, :hide => [] } }
+s = open_scene(Scene_ShopSearch); w = s.instance_variable_get(:@stock_window)
+w.item_max.times { |i| w.select(i); s.update; tight("Shop search, #{w.item.name}") }
+s = open_scene(Scene_ModMenu); l = s.instance_variable_get(:@list)
+ModSettings.set(:mm_preset_1, ModMenu.now(ModMenu.entries)); ModSettings.set(:mm_preset_undo, ModMenu.now(ModMenu.entries))
+7.times { s.turn(1); l.item_max.times { |i| l.select(i); tight("Mod Menu page #{s.instance_variable_get(:@page)}, #{l.entry.label}") } }
+l.select(l.entries.index { |e| e.label == "My preset 1" }); s.on_options; tight("Mod Menu, own preset"); s.on_options_close
+$game_system.instance_variable_set(:@route_guide, [:item, 27, 21, 5, 5]); $game_switches[69] = true; $game_variables[19] = 5; $game_variables[21] = 18
+s = open_scene(Scene_RouteFinder); tight("Route Finder with every page"); RouteFinder.guide = nil; $game_switches[69] = false
 s = open_scene(Scene_Loadouts); w = s.instance_variable_get(:@list_window)
 5.times { |i| w.select(i); s.update; tight("Loadouts #{i + 1}") }
 $game_party.gain_item(names[0], 1)

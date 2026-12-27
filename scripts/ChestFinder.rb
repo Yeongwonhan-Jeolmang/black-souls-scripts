@@ -9,6 +9,9 @@
 #      this map, and how far the nearest one is.
 #    - Press F6 on the map for a list of every zone and how many chests
 #      and pickups are still there.
+#    - With the Route Finder mod, press Enter on the first row and it leads
+#      you to the nearest one you're missing, or on a zone for the nearest
+#      one in that zone. Press Enter there again to stop.
 #
 #  GOOD TO KNOW
 #    A red arrow is a chest that's really a Mimic. It stops counting once
@@ -21,7 +24,8 @@
 #    installing it are already ticked off. It never changes anything.
 #
 #  CONTROLS (in the list)
-#    Up/Down scroll    Shift hide/show cleared zones    Esc close
+#    Up/Down scroll    Enter lead me there    Shift hide/show cleared zones
+#    Esc close
 #
 #  INSTALL
 #    Insert a new slot directly ABOVE "Main" (the very last script), and
@@ -141,6 +145,46 @@ module ChestFinder
 
   # Chests that are Mimics.
   MIMICS = [[49, 61], [55, 5], [64, 13], [80, 2]]
+
+  # Which ones you can't walk to, by the spot you come onto their map at. For
+  # the Route Finder. The rest can be walked to from anywhere on their map.
+  NO_WAY = {
+    [82, 111, 24] => [69, 70],
+    [82, 18, 5] => [69, 70],
+    [82, 173, 80] => [69, 70],
+    [22, 4, 60] => [10, 11, 12, 21],
+    [22, 9, 29] => [9],
+    [22, 28, 21] => [9],
+    [27, 18, 6] => [21, 22, 23, 24, 25, 26, 27, 31, 32, 39, 62, 66, 67, 68, 69, 91, 19, 63],
+    [27, 18, 1] => [21, 22, 23, 24, 25, 26, 27, 31, 32, 39, 62, 66, 67, 68, 69, 91, 19, 63],
+    [48, 20, 24] => [8, 9, 11],
+    [48, 20, 36] => [13],
+    [48, 20, 30] => [13],
+    [62, 42, 26] => [7, 8, 9, 11, 17, 20, 21],
+    [62, 25, 46] => [6, 10],
+    [62, 12, 5] => [6, 10],
+    [62, 38, 5] => [6, 10],
+    [64, 5, 38] => [13],
+    [64, 28, 43] => [10, 11, 12],
+    [64, 25, 8] => [10, 11, 12],
+    [64, 25, 34] => [10, 11, 12],
+    [57, 44, 13] => [15, 16, 18, 17, 19],
+    [57, 80, 13] => [15, 16, 13, 14, 17, 19],
+    [57, 13, 40] => [15, 16, 13, 14, 18, 19],
+    [57, 36, 39] => [15, 16, 13, 14, 18, 17],
+    [57, 41, 39] => [15, 16, 13, 14, 18, 17],
+    [57, 11, 12] => [13, 14, 18, 17, 19],
+    [79, 88, 32] => [12],
+    [79, 84, 38] => [12],
+    [77, 78, 138] => [5],
+    [77, 73, 105] => [5],
+    [71, 38, 19] => [4],
+    [95, 30, 54] => [80],
+    [95, 7, 16] => [80],
+    [95, 30, 1] => [81, 82, 83, 84, 111],
+    [95, 53, 16] => [81, 82, 83, 84, 111],
+    [95, 26, 21] => [81, 82, 83, 84, 111],
+  }
 
   # The ones that depend on the story: their event pages in order, as
   # [conditions, what the page is]. The last page whose conditions hold counts.
@@ -268,6 +312,48 @@ module ChestFinder
       end
       z
     end
+  end
+
+  #--------------------------------------------------------------------------
+  # * The nearest one you're missing, for the Route Finder mod
+  #--------------------------------------------------------------------------
+  def self.guides?; defined?(RouteFinder) && RouteFinder.respond_to?(:leads_to_item?); end
+
+  # Can it be walked to from the spot you came onto its map at?
+  def self.no_way?(spot, event_id)
+    l = NO_WAY[spot]
+    !l.nil? && l.include?(event_id)
+  end
+
+  # A Route Finder target, or nil if there's no open way to any. A chest you
+  # know to be a Mimic only comes up when nothing else is left.
+  def self.nearest(maps = nil)
+    maps ||= ZONES.map { |_, l| l }.flatten
+    left = {}
+    maps.each { |m| l = left_on(m); left[m] = l unless l.empty? }
+    fakes = opt(:WARN_MIMICS) ? MIMICS : []
+    safe  = {}
+    left.each { |m, l| ok = l.reject { |e| fakes.include?([m, e]) }; safe[m] = ok unless ok.empty? }
+    nearest_of(safe) || (safe == left ? nil : nearest_of(left))
+  end
+
+  def self.nearest_of(left)
+    return nil if left.empty?
+    map  = $game_map.map_id
+    from = RouteFinder.origin
+    from = nil unless from && from[0] == map
+    here = (left[map] || []).reject { |e| from && no_way?(from, e) }
+    return closest(map, here, [$game_player.x, $game_player.y]) unless here.empty?
+    t    = [:items, left]
+    path = RouteFinder.search(RouteFinder.from_here, t, true)
+    spot = path ? RouteFinder.leads_to(path.last) : RouteFinder.bonfire_spot(t)
+    spot && closest(spot[0], left[spot[0]].reject { |e| no_way?(spot, e) }, spot[1, 2])
+  end
+
+  def self.closest(map, list, from)
+    events = map == $game_map.map_id ? $game_map.events : load_data(sprintf("Data/Map%03d.rvdata2", map)).events
+    e = list.min_by { |id| (events[id].x - from[0]).abs + (events[id].y - from[1]).abs }
+    [:item, map, e, events[e].x, events[e].y]
   end
 
   #--------------------------------------------------------------------------
@@ -464,13 +550,13 @@ class Window_ChestZones < Window_Selectable
     super(0, y, Graphics.width, height)
   end
 
+  # With the Route Finder, the first row leads you to the nearest one.
   def zones=(list)
-    @zones = list
+    @zones = ChestFinder.guides? ? [nil] + list : list
     self.oy = 0
     create_contents    # as tall as this list
     refresh
-    here = list.index { |z| z.here }
-    select(here || 0)
+    select(@zones[0].nil? ? 0 : list.index { |z| z.here } || 0)
   end
 
   def item_max; @zones ? @zones.size : 0; end
@@ -478,6 +564,12 @@ class Window_ChestZones < Window_Selectable
   def draw_item(index)
     z = @zones[index]
     rect = item_rect_for_text(index)
+    if z.nil?
+      change_color(Color.new(255, 225, 130))
+      draw_text(rect, "Nearest one I'm missing")
+      change_color(normal_color)
+      return
+    end
     change_color(normal_color)
     draw_text(rect.x, rect.y, rect.width - 150, rect.height, z.here ? "#{z.name}  (you're here)" : z.name)
     if z.left == 0
@@ -491,7 +583,9 @@ class Window_ChestZones < Window_Selectable
 
   def update_help
     z = @zones[index]
-    return @help_window.set_text("Every zone is cleared.") unless z
+    if z.nil?
+      return @help_window.set_text(ChestFinder.guides? ? "Enter: the Route Finder leads you to it.\nOn a zone: to the nearest one in that zone." : "Every zone is cleared.")
+    end
     items = z.left - z.chests
     parts = []
     parts << "#{z.chests} chest#{'s' if z.chests != 1}"  if z.chests > 0
@@ -500,6 +594,9 @@ class Window_ChestZones < Window_Selectable
     line += "\n#{z.later} more can appear as the story goes on." if z.later > 0
     @help_window.set_text(line)
   end
+
+  # nil on the first row
+  def zone; index >= 0 ? @zones[index] : nil; end
 end
 
 #==============================================================================
@@ -517,6 +614,7 @@ class Scene_ChestFinder < Scene_MenuBase
     @list_window = Window_ChestZones.new(y, @help_window.y - y)
     @list_window.viewport = @viewport
     @list_window.help_window = @help_window
+    @list_window.set_handler(:ok,     method(:on_ok)) if ChestFinder.guides?
     @list_window.set_handler(:cancel, method(:return_scene))
     @zones  = ChestFinder.zones
     @hiding = false
@@ -527,6 +625,23 @@ class Scene_ChestFinder < Scene_MenuBase
   def show
     @summary_window.set(@zones, @hiding)
     @list_window.zones = @hiding ? @zones.reject { |z| z.left == 0 } : @zones
+  end
+
+  # Starts the Route Finder. Once more on the one it's leading to: stops it.
+  def on_ok
+    z = @list_window.zone
+    t = ChestFinder.nearest(z && ChestFinder::ZONES.find { |n, _| n == z.name }[1])
+    if t && t == RouteFinder.guide
+      RouteFinder.guide = nil
+      @help_window.set_text("The Route Finder has stopped.")
+    elsif t
+      RouteFinder.guide = t
+      return SceneManager.goto(Scene_Map)
+    else
+      Sound.play_buzzer
+      @help_window.set_text(z && z.left == 0 ? "Nothing left there right now." : "There's no open way to one right now.")
+    end
+    @list_window.activate
   end
 
   def update

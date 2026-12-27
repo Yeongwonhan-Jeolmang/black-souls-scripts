@@ -9,6 +9,11 @@
 #      ("not installed") and can't be switched or saved.
 #    - Everything is remembered in ModToggles.dat (game folder), across
 #      saves.
+#    - The mods are in groups: Cheats, Story, Battle, Map and Tools. "All"
+#      still lists every one.
+#    - The Presets page switches many mods at once: back to how they start,
+#      the plain game, all the Story mods or all the cheats. You can keep
+#      two of your own, and undo the last one.
 #    - "Hotkeys" turns the other mods' hotkeys on or off (F3 Item Giver,
 #      F4 Stealth Mode, F6 Chest Finder, F7 God Mode, F8 One-Hit Kill,
 #      F11 Bonfire Teleport, Shift+F3 Sin & Quest Tracker, Shift+F4 Fairy
@@ -20,6 +25,7 @@
 #  CONTROLS
 #      Enter       switch the selected mod on/off (or open it, for tools)
 #      → / Shift   open that mod's options (mods marked "›")
+#      Q / W       other group (Page Up / Page Down work too)
 #      Esc         back / close
 #
 #  INSTALL
@@ -100,12 +106,25 @@ module ModMenu
 
   # label, help, get, set, options, action, missing (file name when the
   # script isn't installed: the entry is then greyed out and does nothing),
-  # key (its hotkey as text, shown on its row)
-  Entry  = Struct.new(:label, :help, :get, :set, :options, :action, :missing, :key) do
+  # key (its hotkey as text, shown on its row), state (what a preset's row
+  # says on the right)
+  Entry  = Struct.new(:label, :help, :get, :set, :options, :action, :missing, :key, :state) do
     def available?; missing.nil?; end
   end
   # label, help, kind (:bool / :cycle), get, set, values {value => text}
   Option = Struct.new(:label, :help, :kind, :get, :set, :values)
+
+  # The pages of the menu. What isn't in one is only under "All".
+  GROUPS = [
+    ["Cheats", ["God Mode", "One-Hit Kill", "Stealth Mode", "Keep Souls", "Always Escape", "No Sin", "Infinite Flasks",
+                "Infinite Items", "Free Upgrades", "Item Giver", "Soul Editor"]],
+    ["Story",  ["No Hunters", "Skeleton Key", "Peaceful Covenants", "No Deadlines", "Loyal Companions", "Keep Levelling",
+                "Keep Everything", "Kill Confirm", "Choice Notes", "No H-Scenes"]],
+    ["Battle", ["Enemy HP Display", "Enemy Weaknesses", "Damage Preview", "Turn Order"]],
+    ["Map",    ["Exit Labels", "Lost Souls Marker", "World Map", "Route Finder", "Chest Finder", "Bonfire Teleport"]],
+    ["Tools",  ["Sin & Quest Tracker", "Fairy Tale Tracker", "Boss Tracker", "Ending Tracker", "Message Backlog",
+                "Remote Ezwald", "Shop Anywhere", "Loadouts", "Borderless Fullscreen", "Hotkeys"]],
+  ]
 
   def self.mod(name)
     Object.const_defined?(name) ? Object.const_get(name) : nil
@@ -161,6 +180,86 @@ module ModMenu
     return missing(list, label, name) unless m && m.respond_to?(:set) && m.respond_to?(:enabled?)
     options = opts ? opts.call(m).compact : []
     list << Entry.new(label, help, lambda { m.enabled? }, lambda { |v| m.set(v) }, options, nil)
+  end
+
+  #--------------------------------------------------------------------------
+  # * Presets: many mods at once. They only switch mods on and off; options
+  #   stay as they are, and so do these:
+  #--------------------------------------------------------------------------
+  PERSONAL   = ["No H-Scenes", "Borderless Fullscreen", "Hotkeys"]
+  CHEATS     = ["God Mode", "One-Hit Kill", "Stealth Mode", "Keep Souls", "Always Escape", "No Sin", "Infinite Flasks",
+                "Infinite Items", "Free Upgrades"]
+  STORY_MODS = ["No Hunters", "Skeleton Key", "Peaceful Covenants", "No Deadlines", "Loyal Companions", "Keep Levelling",
+                "Keep Everything"]
+  OWN = [:mm_preset_1, :mm_preset_2]
+
+  # The mods a preset can switch.
+  def self.switches(list)
+    list.select { |e| e.available? && e.get && e.set && !PERSONAL.include?(e.label) }
+  end
+
+  def self.now(list)
+    Hash[switches(list).map { |e| [e.label, e.get.call ? true : false] }]
+  end
+
+  def self.apply(list, wanted)
+    switches(list).each { |e| e.set.call(wanted[e.label]) if wanted.key?(e.label) && wanted[e.label] != (e.get.call ? true : false) }
+    $game_map.need_refresh = true if $game_map
+  end
+
+  # What each preset switches: { label => on? }
+  def self.normal(list)
+    Hash[switches(list).map { |e| [e.label, !CHEATS.include?(e.label) && !STORY_MODS.include?(e.label)] }]
+  end
+
+  def self.with(wanted, labels, on)
+    labels.each { |n| wanted[n] = on if wanted.key?(n) }
+    wanted
+  end
+
+  # The rows of the Presets page.
+  def self.presets(list)
+    all = now(list)
+    l = [preset(list, "Normal", "How the mods start: no cheats, no Story mods.", normal(list)),
+         preset(list, "Plain game", "Every mod off that can be switched.", with(all.dup, all.keys, false)),
+         preset(list, "Story mods", "Normal, with the Story mods on. No cheats.", with(normal(list), STORY_MODS, true)),
+         preset(list, "Cheats", "Normal, with all the cheats and Story mods on.", with(normal(list), CHEATS + STORY_MODS, true))]
+    OWN.each_with_index { |key, i| l << own_preset(list, i + 1, key) }
+    before = ModSettings.get(:mm_preset_undo)
+    l << preset(list, "Undo", "Back to how it was before the last preset.", before) if before.is_a?(Hash)
+    l
+  end
+
+  def self.preset(list, label, help, wanted)
+    e = Entry.new(label, help, nil, nil, [], lambda { use(list, wanted) })
+    e.key = nil
+    e.state = wanted.all? { |n, on| (x = list.find { |q| q.label == n }).nil? || x.get.nil? || (x.get.call ? true : false) == on } ? "Now" : ""
+    e.state = "" if label == "Undo"
+    e
+  end
+
+  def self.use(list, wanted)
+    before = now(list)
+    return "It's like that already." if before.merge(wanted.reject { |k, _| !before.key?(k) }) == before
+    apply(list, wanted)
+    ModSettings.set(:mm_preset_undo, before)
+    n = now(list).count { |k, on| before[k] != on }
+    "Switched #{n} mod#{'s' if n != 1}. Undo is at the bottom."
+  end
+
+  # Enter saves an empty one and uses a saved one; its options save over it.
+  def self.own_preset(list, n, key)
+    save = lambda { ModSettings.set(key, now(list)); "Saved what's on now." }
+    kept = ModSettings.get(key)
+    if kept.is_a?(Hash)
+      e = preset(list, "My preset #{n}", "The mods you saved here.", kept)
+      e.options = [Option.new("Save what's on now", "Replaces this preset.", :do, nil, save),
+                   Option.new("Empty it", "Forgets this preset.", :do, nil, lambda { ModSettings.set(key, nil); "It's empty now." })]
+    else
+      e = Entry.new("My preset #{n}", "Enter: save what's on now.", nil, nil, [], save)
+      e.state = "Empty"
+    end
+    e
   end
 
   #--------------------------------------------------------------------------
@@ -261,6 +360,7 @@ module ModMenu
     setting_mod(l, :KillConfirm, "Kill Confirm", "Asks if you're sure when you pick Kill.")
 
     setting_mod(l, :ChoiceNotes, "Choice Notes", "Shows what a choice does before you pick it.") do |m| [
+      bool(m, :NO_SPOILERS, "No spoilers", "Only costs, Sins and fights."),
       bool(m, :ENDINGS, "Endings", "Also say when it locks an ending.")] end
 
     setting_mod(l, :NoHScenes, "No H-Scenes", "Skips every H-scene. The story still goes on.") do |m| [
@@ -271,17 +371,21 @@ module ModMenu
 
     setting_mod(l, :EnemyHPDisplay, "Enemy HP Display", "Shows enemy HP numbers in battle.") do |m| [
       cycle(m, :FORMAT, "Number style", "How the HP is written.",
-            { :current_max => "HP / max", :current => "HP", :percent => "%" })] end
+            { :current_max => "HP / max", :current => "HP", :percent => "%" }),
+      bool(m, :TURNS, "Turns of statuses", "How many turns each status still lasts.")] end
 
     setting_mod(l, :EnemyWeakness, "Enemy Weaknesses", "What enemies are weak and immune to, in battle.") do |m| [
       bool(m, :ON_TARGET, "While picking a target", "Off: only with its key."),
+      bool(m, :IN_LIST, "In the skill list", "\"Weak\" next to skills that hit a weakness."),
       bool(m, :STATUSES, "Statuses", "Also poison, sleep and so on.")] end
 
-    setting_mod(l, :DamagePreview, "Damage Preview", "What your attack will do to the enemy you aim at.") do |m| [
+    setting_mod(l, :DamagePreview, "Damage Preview", "What your attack or healing will do.") do |m| [
       bool(m, :AREA, "Attacks on everyone", "Shown while they're selected in the list."),
+      bool(m, :HEALING, "Healing", "How much it heals, and how much is wasted."),
       bool(m, :CHANCES, "Chances", "The chance to hit and to do a critical hit.")] end
 
-    setting_mod(l, :TurnOrder, "Turn Order", "Shows who acts next in battle.")
+    setting_mod(l, :TurnOrder, "Turn Order", "Shows who acts next in battle.") do |m| [
+      bool(m, :COUNT, "Hits before you", "Mark and count the enemy turns before yours.")] end
 
     setting_mod(l, :ExitLabels, "Exit Labels", "Shows where a door or path leads when you get close.") do |m| [
       bool(m, :SAME_ZONE, "Same-zone exits", "Also label exits that stay in the same zone.")] end
@@ -509,7 +613,24 @@ class Window_ModMenu < Window_Command
   end
 
   def window_width;        500; end
-  def visible_line_number; [[@entries.size, 1].max, 15].min; end   # scrolls past 15
+  def visible_line_number; 13; end   # the same on every page
+
+  # Another page.
+  def entries=(list)
+    @entries = list
+    clear_command_list
+    make_command_list
+    create_contents
+    self.oy = 0
+    refresh
+    select(0)
+  end
+
+  attr_reader :entries
+
+  # Q/W and Page Up/Down change the page.
+  def cursor_pageup;   call_handler(:page_left);  end
+  def cursor_pagedown; call_handler(:page_right); end
 
   KEY_RIGHT = 92   # the hotkey column ends this far from the right edge (before ON/OFF)
 
@@ -534,7 +655,11 @@ class Window_ModMenu < Window_Command
     change_color(normal_color)
     draw_text(rect, e.label)
     draw_hotkey(rect, e.key) if e.key
-    if e.action
+    if e.state
+      change_color(e.state == "Now" ? ON_COLOR : system_color)
+      draw_text(rect, e.state + (e.options.empty? ? "  " : " ›"), 2)
+      change_color(normal_color)
+    elsif e.action
       change_color(system_color)
       draw_text(rect, e.options.empty? ? "Open" : "Open ›", 2)
       change_color(normal_color)
@@ -613,7 +738,7 @@ class Window_ModOptions < Window_Command
     rect = item_rect_for_text(index)
     change_color(normal_color)
     draw_text(rect, o.label)
-    draw_state(rect, (o.get.call rescue nil), o.kind, o.values)
+    draw_state(rect, (o.get.call rescue nil), o.kind, o.values) unless o.kind == :do
   end
 
   def update_help
@@ -624,9 +749,32 @@ class Window_ModOptions < Window_Command
 end
 
 #==============================================================================
+# ** Window_ModPages - the groups at the top
+#==============================================================================
+class Window_ModPages < Window_Base
+  def initialize(y, names)
+    super(0, y, Graphics.width, fitting_height(1))
+    @names = names
+  end
+
+  def page=(at)
+    contents.clear
+    w = contents.width / @names.size
+    @names.each_with_index do |n, i|
+      contents.fill_rect(i * w + 2, 1, w - 4, line_height - 2, Color.new(255, 255, 255, 50)) if i == at
+      change_color(i == at ? normal_color : system_color, i == at)
+      draw_text(i * w, 0, w, line_height, n, 1)
+    end
+    change_color(normal_color)
+  end
+end
+
+#==============================================================================
 # ** Scene_ModMenu
 #==============================================================================
 class Scene_ModMenu < Scene_MenuBase
+  LAST = [0]   # the page you were on
+
   def start
     super
     @help_window = Window_Help.new(1)
@@ -636,14 +784,20 @@ class Scene_ModMenu < Scene_MenuBase
     @help_window.y = Graphics.height - @help_window.height
     @title = Window_Base.new(0, 0, Graphics.width, 48)
     @title.draw_text(0, 0, @title.contents.width, @title.line_height,
-                     "Mod Menu    Enter: on/off    →: options    Esc: close", 1)
-    @list = Window_ModMenu.new(ModMenu.entries)
-    space = @help_window.y - @title.height
-    @list.y = @title.height + [(space - @list.height) / 2, 0].max
-    @list.height = [@list.height, space].min
+                     "Enter: on/off    →: options    Q/W: group    Esc: close", 1)
+    @all   = ModMenu.entries
+    @names = ["All"] + ModMenu::GROUPS.map { |n, _| n } + ["Presets"]
+    @page  = LAST[0]
+    @pages = Window_ModPages.new(@title.height, @names)
+    @pages.page = @page
+    @list = Window_ModMenu.new(page_entries)
+    @list.y = @pages.y + @pages.height
+    @list.height = [@list.height, @help_window.y - @list.y].min
     @list.help_window = @help_window
     @list.set_handler(:entry,   method(:on_entry))
     @list.set_handler(:options, method(:on_options))
+    @list.set_handler(:page_left,  lambda { turn(-1) })
+    @list.set_handler(:page_right, lambda { turn(1) })
     @list.set_handler(:cancel,  method(:return_scene))
     @options = Window_ModOptions.new(0, 0)
     @options.help_window = @help_window
@@ -654,6 +808,30 @@ class Scene_ModMenu < Scene_MenuBase
   def terminate
     super
     @title.dispose
+    @pages.dispose
+  end
+
+  def page_entries
+    return ModMenu.presets(@all) if presets?
+    return @all if @page == 0
+    ModMenu::GROUPS[@page - 1][1].map { |n| @all.find { |e| e.label == n } }.compact
+  end
+
+  def presets?; @page == @names.size - 1; end
+
+  def turn(by)
+    Sound.play_cursor
+    @page = LAST[0] = (@page + by) % @names.size
+    @pages.page = @page
+    @list.entries = page_entries
+  end
+
+  # The presets again, after one was used or saved.
+  def renew(text)
+    at = @list.index
+    @list.entries = page_entries
+    @list.select([at, @list.item_max - 1].min)
+    @help_window.set_text(text)
   end
 
   def on_entry
@@ -662,7 +840,10 @@ class Scene_ModMenu < Scene_MenuBase
       Sound.play_buzzer
       return @list.activate
     end
-    if e.action
+    if presets?
+      renew(e.action.call)
+      @list.activate
+    elsif e.action
       ok = e.action.call
       unless ok
         Sound.play_buzzer
@@ -687,7 +868,11 @@ class Scene_ModMenu < Scene_MenuBase
 
   def on_option
     o = @options.option
-    if o.kind == :cycle
+    if o.kind == :do
+      text = o.set.call
+      on_options_close
+      return renew(text)
+    elsif o.kind == :cycle
       keys = o.values.keys
       cur = o.get.call
       o.set.call(keys[(keys.index(cur).to_i + 1) % keys.size])

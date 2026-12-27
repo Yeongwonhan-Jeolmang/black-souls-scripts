@@ -7,6 +7,9 @@
 #    whether there's time for one more attack or you should heal first.
 #    You're green, enemies are red. The first one is acting now.
 #
+#    Enemies that get a turn before you have your next one are marked with
+#    a red bar, and on the right it says how many of those turns there are.
+#
 #  GOOD TO KNOW
 #    - This game has no fixed turns: everyone has a gauge that fills with
 #      their agility, and whoever's is full acts. This works out who that'll
@@ -30,6 +33,7 @@ module TurnOrder
 
   ENABLED = true   # false = don't show it
   MOST    = 8      # how many turns ahead, if there's room
+  COUNT   = true   # mark and count the enemy turns before your next one
 
   #============================================================================
   # End of settings. Nothing below needs editing.
@@ -69,6 +73,13 @@ module TurnOrder
     order
   end
 
+  # How many enemy turns there are before the first one acts again, or nil if
+  # that's too far off to say.
+  def self.before_you(order)
+    back = (1...order.size).find { |i| order[i] == order[0] }
+    back && order[1...back].count { |b| b.enemy? && b.movable? }
+  end
+
   def self.acted(e)
     e[1] = 0
     return unless e[0].chanting?
@@ -77,7 +88,7 @@ module TurnOrder
 
   # What it depends on.
   def self.state
-    [BattleManager.actor] + ($game_party.alive_members + $game_troop.alive_members).map { |b| [b, b.ap, b.agi, b.states.map { |s| s.id }] }
+    [BattleManager.actor, opt(:COUNT)] + ($game_party.alive_members + $game_troop.alive_members).map { |b| [b, b.ap, b.agi, b.states.map { |s| s.id }] }
   end
 end
 
@@ -88,6 +99,8 @@ class Window_TurnOrder < Window_Base
   ALLY = Color.new(150, 235, 150)
   FOE  = Color.new(255, 150, 130)
   GREY = Color.new(150, 150, 150)
+  MARK = Color.new(170, 30, 20, 120)
+  FAR  = 40     # turns looked ahead for your next one
 
   def initialize
     super(0, 0, Graphics.width, 24 + standard_padding * 2)
@@ -104,7 +117,7 @@ class Window_TurnOrder < Window_Base
     now = TurnOrder.state
     return if now == @shown
     @shown = now
-    draw(TurnOrder.forecast(TurnOrder.opt(:MOST)))
+    draw(TurnOrder.forecast(FAR))
   end
 
   # As many as there's room for.
@@ -113,20 +126,34 @@ class Window_TurnOrder < Window_Base
     contents.font.size = 18
     arrow = text_size("→").width + 10
     x = 4
-    order.each_with_index do |b, i|
+    marks = TurnOrder.opt(:COUNT)
+    room  = contents.width - (marks ? draw_count(TurnOrder.before_you(order)) : 0)
+    order[0, TurnOrder.opt(:MOST)].each_with_index do |b, i|
+      marks = false if i > 0 && b == order[0]
       wide = text_size(b.name).width + 4
-      break if i > 0 && x + arrow + wide > contents.width
+      break if i > 0 && x + arrow + wide > room
       if i > 0
         change_color(system_color)
         draw_text(x, 0, arrow, 24, "→", 1)
         x += arrow
       end
+      contents.fill_rect(x - 2, 1, wide, 22, MARK) if marks && b.enemy? && b.movable?
       change_color(b.movable? ? b.actor? ? ALLY : FOE : GREY)
-      draw_text(x, 0, [wide, contents.width - x].min, 24, b.name)
+      draw_text(x, 0, [wide, room - x].min, 24, b.name)
       contents.fill_rect(x, 22, wide - 4, 2, contents.font.color) if i == 0
       x += wide
     end
     change_color(normal_color)
+  end
+
+  # On the right. Returns the room it takes.
+  def draw_count(n)
+    text = n.nil? ? "" : n == 0 ? "No hits before you" : "#{n} hit#{'s' if n != 1} before you"
+    return 0 if text.empty?
+    wide = text_size(text).width + 6
+    change_color(n == 0 ? ALLY : FOE)
+    draw_text(contents.width - wide, 0, wide, 24, text, 2)
+    wide + 10
   end
 end
 

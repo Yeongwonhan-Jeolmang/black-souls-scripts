@@ -60,6 +60,8 @@ ruby integration.rb ..\..\Scripts.rvdata2     (the whole game from a built pack)
 | `battle_info_test.rb` | Damage Preview against the game's own damage for every skill, Turn Order against its gauges in 600 fights |
 | `souls_route_test.rb` | Lost Souls Marker with the real death event, and walking back to souls dropped all over the game |
 | `loadouts_test.rb` | Loadouts with real key presses |
+| `improvements_test.rb` | Chest Finder's nearest one (collects every chest in the game that way), finding an item in the shops, Choice Notes without spoilers, the Mod Menu's groups and presets |
+| `battle_improvements_test.rb` | Healing in Damage Preview, hits before you in Turn Order, "Weak" in the skill list, turns on status icons |
 | `helper_mods_test.rb` | Remote Ezwald, Shop Anywhere, Choice Notes on every choice in the game, Enemy Weaknesses for every enemy |
 | `sin_test.rb` | No Sin with every event step that adds a Sin |
 | `souls_test.rb` | Keep Souls with the game's real death event; the Soul Editor |

@@ -10,6 +10,9 @@
 #    Before that, while you choose what to do, press I to look at the
 #    enemies one by one. After the last one it closes again.
 #
+#    In the skill list, "Weak" stands next to your skills that hit a
+#    weakness. "Weak 2" means of two of the enemies, not all of them.
+#
 #  GOOD TO KNOW
 #    - "Fire x2" means fire does twice the damage, "Holy x0.5" half.
 #    - After the statuses is how likely they are to work compared with
@@ -31,6 +34,7 @@ module EnemyWeakness
 
   ENABLED   = true
   ON_TARGET = true   # show it while you pick a target
+  IN_LIST   = true   # mark the skills that hit a weakness in the skill list
   STATUSES  = true   # also show poison, sleep and so on
   OPEN_KEY  = 0x49   # I
 
@@ -55,6 +59,17 @@ module EnemyWeakness
 
   def self.states(enemy)
     STATES.map { |id, name| [name, enemy.state_resist?(id) ? 0.0 : enemy.state_rate(id)] }
+  end
+
+  # How many of the enemies now are weak to this skill.
+  def self.weak_count(user, skill)
+    return 0 unless user && skill && skill.for_opponent? && skill.damage.to_hp? && !skill.damage.recover?
+    $game_troop.alive_members.count { |e| e.item_element_rate(user, skill) > 1.0 }
+  end
+
+  # What it depends on.
+  def self.foes_now
+    [opt(:ENABLED) && opt(:IN_LIST)] + $game_troop.alive_members.map { |e| [e.index, e.enemy_id, e.states.map { |s| s.id }] }
   end
 
   def self.times(rate)
@@ -159,6 +174,43 @@ class Window_EnemyWeakness < Window_Base
       contents.font.size -= 1 while contents.font.size > 12 && text_size(text).width > room
       draw_text(104, y, room, LINE, text)
     end
+    change_color(normal_color)
+  end
+end
+
+#==============================================================================
+# ** The skill list: "Weak" next to what hits a weakness
+#==============================================================================
+class Window_BattleSkill < Window_SkillList
+  WEAK = Color.new(130, 230, 130)
+
+  # The list is only drawn when it opens, so the marks have to be up to date.
+  alias enemyweakness_show show
+  def show
+    if @actor && @enemyweakness_foes != EnemyWeakness.foes_now
+      refresh
+    end
+    enemyweakness_show
+  end
+
+  def refresh
+    super
+    @enemyweakness_foes = EnemyWeakness.foes_now
+  end
+
+  def draw_item(index)
+    super
+    skill = @data[index]
+    return unless skill && $game_party.in_battle && EnemyWeakness.opt(:ENABLED) && EnemyWeakness.opt(:IN_LIST)
+    n = EnemyWeakness.weak_count(@actor, skill)
+    return if n == 0
+    rect = item_rect(index)
+    size = contents.font.size
+    contents.font.size = 16
+    change_color(WEAK, enable?(skill))
+    text = n == $game_troop.alive_members.size ? "Weak" : "Weak #{n}"
+    draw_text(rect.x + rect.width - 100, rect.y, 58, line_height, text, 2)   # left of the cost
+    contents.font.size = size
     change_color(normal_color)
   end
 end

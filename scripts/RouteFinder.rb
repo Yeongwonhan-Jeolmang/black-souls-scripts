@@ -19,6 +19,8 @@
 #      the passages opened by levers. It doesn't know about people or
 #      gates standing in the way inside an area.
 #    - If a bonfire you've lit is closer to it than you are, it says so.
+#    - The Chest Finder mod can have it lead you to the nearest chest or
+#      pickup you're missing.
 #
 #  SPOILERS
 #    It lists every zone, and bosses have a page of their own.
@@ -1055,24 +1057,37 @@ module RouteFinder
     here.empty? ? there.empty? : (here - there).empty?
   end
 
-  # A target is [:zone, name], [:f, bonfire], [:b, boss] or the souls.
+  #--------------------------------------------------------------------------
+  # * Chests and pickups, for the Chest Finder mod: [:item, map, event, x, y].
+  #   To look for the nearest of many: [:items, { map => [events] }].
+  #--------------------------------------------------------------------------
+  def self.leads_to_item?; true; end
+
+  def self.item_taken?(t)
+    !defined?(ChestFinder) || ChestFinder.state(t[1], t[2]) != :left
+  end
+
+  # A target is [:zone, name], [:f, bonfire], [:b, boss], the souls or an item.
   def self.target_name(t)
     case t[0]
     when :zone then t[1]
     when :f    then "#{BONFIRES[t[1]][0]} bonfire"
     when :b    then BOSSES[t[1]][0]
     when :souls then "#{$game_variables[19].to_s.reverse.scan(/\d{1,3}/).join(",").reverse} lost souls"
+    when :item then "#{defined?(ChestFinder) && ChestFinder.chest?(t[1], t[2]) ? 'Chest' : 'Item'} in #{zone(t[1])}"
     end
   end
 
   def self.target_maps(t)
-    return [t[1]] if t[0] == :souls
+    return [t[1]] if t[0] == :souls || t[0] == :item
+    return t[1].keys if t[0] == :items
     t[0] == :zone ? ZONES.find { |n, _| n == t[1] }[1] : [(t[0] == :f ? BONFIRES : BOSSES)[t[1]][1]]
   end
 
   # [x, y] of a bonfire or boss.
   def self.target_point(t)
     return t[2, 2] if t[0] == :souls
+    return t[3, 2] if t[0] == :item
     t[0] == :zone ? nil : (t[0] == :f ? BONFIRES : BOSSES)[t[1]][2, 2]
   end
 
@@ -1083,6 +1098,11 @@ module RouteFinder
       return nil unless spot[0] == t[1] && same_part?(spot)
       return (spot[1] - t[2]).abs + (spot[2] - t[3]).abs
     end
+    if t[0] == :item
+      return nil if spot[0] != t[1] || ChestFinder.no_way?(spot, t[2])
+      return (spot[1] - t[3]).abs + (spot[2] - t[4]).abs
+    end
+    return t[1][spot[0]] && t[1][spot[0]].any? { |e| !ChestFinder.no_way?(spot, e) } ? 0 : nil if t[0] == :items
     p = (REACH_POINTS[spot] || []).find { |k, i, _| k == t[0] && i == t[1] }
     return nil unless p
     p[3..-1].all? { |g| gate_open?(g) } || !strict ? p[2] : nil
@@ -1230,6 +1250,7 @@ module RouteFinder
     return false unless target_maps(t).include?($game_map.map_id)
     return true if t[0] == :zone || !SPLIT.include?($game_map.map_id)
     return origin.nil? || origin[0] != t[1] || same_part?(origin) if t[0] == :souls
+    return origin.nil? || origin[0] != t[1] || !ChestFinder.no_way?(origin, t[2]) if t[0] == :item
     return true unless REACH_POINTS[origin]
     !goal_cost(t, origin, false).nil?
   end
@@ -1279,6 +1300,13 @@ module RouteFinder
     end
     path = search(first.map { |i, (steps, _)| [i, steps] }, t, true)
     path && [first[path[0]][1], path]
+  end
+
+  # Where you'd come onto the target's map that way.
+  def self.bonfire_spot(t)
+    name, path = from_bonfire(t)
+    return nil unless name
+    path.empty? ? BONFIRES.find { |b| b[0] == name && $game_switches[b[4]] && goal_cost(t, b[1, 3], true) }[1, 3] : leads_to(path.last)
   end
 
   # Everything the routes depend on: open doors and lit bonfires.
@@ -1342,14 +1370,26 @@ class RouteGuide
     @done -= 1 if @done > 0
     busy = $game_map.interpreter.running? || $game_message.busy?
     follow_souls
+    follow_item
     refresh if !busy && changed?
-    arrive if !busy && @spot && @spot_is_target && !souls? && near?(@spot)
+    arrive if !busy && @spot && @spot_is_target && !take? && near?(@spot)
     draw_arrow(!busy && @spot && RouteFinder.opt(:SHOW_ARROW) ? @spot : nil)
     draw_line(busy || !RouteFinder.opt(:SHOW_LINE) ? "" : @text.to_s)
     @text = "" if @done == 0 && RouteFinder.guide.nil?
   end
 
   def souls?; RouteFinder.guide && RouteFinder.guide[0] == :souls; end
+  def item?;  RouteFinder.guide && RouteFinder.guide[0] == :item;  end
+  def take?;  souls? || item?;                                     end
+
+  def follow_item
+    return unless item? && @frame % 10 == 0 && RouteFinder.item_taken?(RouteFinder.guide)
+    RouteFinder.guide = nil
+    @text = "That's the one"
+    @done = DONE
+    @spot = nil
+    look
+  end
 
   # You're only there once you've picked them up. If you die on the way, you
   # left other ones, somewhere else.
@@ -1389,7 +1429,7 @@ class RouteGuide
     name = RouteFinder.target_name(t)
     if kind == :here
       point = RouteFinder.target_point(t)
-      return arrive if point.nil? || (!souls? && near?(point))
+      return arrive if point.nil? || (!take? && near?(point))
       @spot = point
       @spot_is_target = true
       @text = "#{name}: on this map"
@@ -1517,13 +1557,15 @@ end
 #==============================================================================
 class Window_RoutePages < Window_HorzCommand
   def window_width; Graphics.width; end
-  def col_max;      RouteFinder.souls ? 4 : 3; end
+  def col_max;      3 + (RouteFinder.souls ? 1 : 0) + (item? ? 1 : 0); end
+  def item?;        RouteFinder.guide && RouteFinder.guide[0] == :item; end
 
   def make_command_list
     add_command("Zones", :zone)
     add_command("Bonfires", :f)
     add_command("Bosses", :b)
     add_command("Lost souls", :souls) if RouteFinder.souls
+    add_command("Item", :item) if item?
   end
 
   # Up/Down belong to the list below.
@@ -1593,7 +1635,7 @@ class Window_RouteDetails < Window_Base
     line(RouteFinder.target_name(t), system_color)
     if t[0] == :b
       line("In #{RouteFinder.zone(RouteFinder::BOSSES[t[1]][1])}")
-    elsif t[0] == :souls
+    elsif t[0] == :souls || t[0] == :item
       line("In #{RouteFinder.zone(t[1])}")
     elsif t[0] == :f && !$game_switches[RouteFinder::BONFIRES[t[1]][4]]
       line("Not lit yet")
@@ -1680,6 +1722,7 @@ class Scene_RouteFinder < Scene_MenuBase
     when :zone then RouteFinder::ZONES.map { |n, _| [:zone, n] }.sort_by { |_, n| n.sub(/\AThe /, "") }
     when :f    then (0...RouteFinder::BONFIRES.size).map { |i| [:f, i] }
     when :souls then [RouteFinder.souls].compact
+    when :item then RouteFinder.guide && RouteFinder.guide[0] == :item ? [RouteFinder.guide] : []
     else            RouteFinder.bosses.map { |_, i| [:b, i] }
     end
   end

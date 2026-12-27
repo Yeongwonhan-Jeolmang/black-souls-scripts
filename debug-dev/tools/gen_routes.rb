@@ -3,8 +3,12 @@
 # Needs maps.json (export_maps.rb).
 #
 #   ruby tools/gen_routes.rb      -> work\gen\route.json, for gen_tables.py
+#
+# Also which chests and pickups you can't walk to from where, for ChestFinder.rb
+# (compared, or put there with --write).
 require_relative '../config'
-ARGV.replace(%w[ExitLabels BonfireTeleport BossTracker].map { |m| Cfg.mod(m) })
+require_relative 'tables'
+ARGV.replace(%w[ExitLabels BonfireTeleport BossTracker ChestFinder].map { |m| Cfg.mod(m) })
 require_relative '../emu/harness'
 GEN = File.join(Cfg::ROOT, 'work', 'gen')
 
@@ -140,6 +144,7 @@ def walk(id, start, hot, jumps)
   steps
 end
 
+chest_ways = Hash.new { |h, k| h[k] = {} }   # [map, event] => { spot => gates, or nil }
 NEXT_TO = [[0, 0], [0, 1], [0, -1], [1, 0], [-1, 0], [0, 2]]
 reach = {}
 split = []
@@ -156,16 +161,32 @@ arrivals.group_by(&:first).each do |id, spots|
       open_gates(open)
       steps = walk(id, spot[1, 2], hot, jumps)
       on_map[id].each { |i| d = exits[i][1].map { |t| steps[t] }.compact.min; ways[i] ||= [i, d] + open if d }
+      ChestFinder.all_on(id).each do |e|
+        ev = maps[id].events[e]
+        near_it = [[0, 0], [0, 1], [0, -1], [1, 0], [-1, 0]].any? { |a, b| steps[[ev.x + a, ev.y + b]] }
+        chest_ways[[id, e]][spot] ||= open if near_it
+      end
       points[id].each { |k, x, y| d = NEXT_TO.map { |a, b| steps[[x + a, y + b]] }.compact.min; near[k] ||= [k, d] + open if d }
     end
     reach[spot] = [ways.values, near.values]
   end
+  ChestFinder.all_on(id).each { |e| spots.each { |s| chest_ways[[id, e]][s] ||= nil } }
   open_gates([])
   found = spots.map { |s| reach[s][0].map(&:first).sort }.uniq
   split << id if found.size > 1 || found[0].size < on_map[id].size
 end
 
 File.write(File.join(GEN, 'route.json'), JSON.dump(exits: exits, fires: fires, boss: bosses, reach: reach.to_a, split: split, gates: GATE_PAGES))
+
+no_way, gated = Hash.new { |h, k| h[k] = [] }, {}
+chest_ways.each do |(id, e), ways|
+  can = ways.values.compact
+  gated[[id, e]] = can[0] if !can.empty? && can.none?(&:empty?)
+  ways.each { |spot, open| no_way[spot] << e if open.nil? }
+end
+Tables.put('ChestFinder', 'NO_WAY', "  NO_WAY = {\n" + no_way.map { |s, l| "    #{s.inspect} => #{l.inspect},\n" }.join + "  }\n")
+puts "Chests behind a gate (ChestFinder doesn't know about those): #{gated.keys.inspect}" unless gated.empty?
+puts "Chests you can't walk to at all: #{chest_ways.select { |_, w| w.values.compact.empty? }.map(&:first).inspect}"
 
 #--- Can everything be reached from the first bonfire, with every door open?
 seen = { fires.find { |f| f[0] == 10 }[0, 3] => true }

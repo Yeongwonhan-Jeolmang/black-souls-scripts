@@ -8,6 +8,9 @@
 #    it. The text shrinks to fit, and falls back to a shorter format if
 #    needed, so numbers never spill out and overlap in big groups.
 #
+#    Each status icon gets a number too: how many more turns of that enemy
+#    it lasts. No number means it doesn't wear off by itself, like poison.
+#
 #  INSTALL
 #    Insert a new slot directly ABOVE "Main" (the very last script), and
 #    above "Mod Menu" if you use it. Works on its own; the Mod Menu is
@@ -24,6 +27,8 @@ module EnemyHPDisplay
 
   # :current_max (1234/5000), :current (1234) or :percent (25%)
   FORMAT     = :current_max
+
+  TURNS      = true          # the turns left on each status icon
 
   BAR_HEIGHT = 12            # the game's own is 4, too thin for text
   FONT_MAX   = 14            # largest font size tried
@@ -53,6 +58,18 @@ module EnemyHPDisplay
     "#{[hp * 100 / mhp, 1].max}%"
   end
 
+  # The turns left for each icon the game draws, in its order. nil = it
+  # doesn't wear off by itself.
+  def self.turns(enemy)
+    states = enemy.states.reject { |s| s.saba_invisible? }.map do |s|
+      n = enemy.instance_variable_get(:@state_turns)[s.id].to_i
+      s.auto_removal_timing == 0 || n <= 0 ? nil : n
+    end
+    left  = enemy.instance_variable_get(:@buff_turns)
+    buffs = (0..7).select { |i| enemy.buff?(i) || enemy.debuff?(i) }.map { |i| left[i].to_i > 0 ? left[i].to_i : nil }
+    states + buffs
+  end
+
   # Formats to try, starting with the chosen one.
   def self.fallbacks
     order = [:current_max, :current, :percent]
@@ -64,6 +81,39 @@ end
 # ** The bar under each enemy (script "敵のHP表示")
 #==============================================================================
 class Sprite_EnemyStatus < Sprite_Base
+  #--------------------------------------------------------------------------
+  # * The turns left, on the icons the game has just drawn
+  #--------------------------------------------------------------------------
+  alias enemyhpdisplay_draw_state draw_state
+  def draw_state(enemy_sprite, shift)
+    enemyhpdisplay_draw_state(enemy_sprite, shift)
+    return unless EnemyHPDisplay.opt(:ENABLED) && EnemyHPDisplay.opt(:TURNS)
+    enemy = enemy_sprite.battler
+    list  = EnemyHPDisplay.turns(enemy)
+    return if list.compact.empty?
+    most  = Saba::SesUi::MAX_NUM_STATE
+    pages = [(enemy.states.size + enemy.buff_icons.size - 1) / most + 1, 1].max
+    x = enemy_sprite.x + Saba::SesUi::STATE_OFFSET_X
+    y = container_y(enemy_sprite) + Saba::SesUi::STATE_OFFSET_Y
+    y += Saba::SesUi::SHIFT_Y if shift
+    font = self.bitmap.font
+    old  = [font.size, font.color.dup, font.bold, font.outline]
+    font.size, font.color, font.bold, font.outline = 15, Color.new(255, 255, 255), true, true
+    (list[(@page_count % pages) * most, most] || []).each_with_index do |n, i|
+      self.bitmap.draw_text(x + 21 * i, y + 9, 23, 16, n.to_s, 2) if n
+    end
+    font.size, font.color, font.bold, font.outline = old
+  end
+
+  # Also drawn again when only the turns have changed.
+  alias enemyhpdisplay_no_change? no_change?
+  def no_change?
+    now  = @enemy_sprites.map { |s| s.battler ? EnemyHPDisplay.turns(s.battler) : nil }
+    same = now == @enemyhpdisplay_turns
+    @enemyhpdisplay_turns = now
+    same && enemyhpdisplay_no_change?
+  end
+
   #--------------------------------------------------------------------------
   # * Taller bar with the number inside it, in the place the game puts it
   #--------------------------------------------------------------------------

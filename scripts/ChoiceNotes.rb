@@ -14,7 +14,9 @@
 #    - No note means nothing worth telling happens right away. What only
 #      comes of it much later isn't always shown.
 #    - Contains spoilers, of course. ENDINGS = false leaves out the ones
-#      about endings.
+#      about endings. NO_SPOILERS = true only shows what it costs you,
+#      Sins and fights: nothing about endings, who joins or leaves, or what
+#      you get.
 #
 #  INSTALL
 #    Insert a new slot directly ABOVE "Main" (the very last script), and
@@ -30,6 +32,7 @@ module ChoiceNotes
 
   ENABLED = true
   ENDINGS = true   # false = don't mention endings
+  NO_SPOILERS = false   # true = only costs, Sins and fights
 
   #============================================================================
   # End of settings. Nothing below needs editing.
@@ -101,7 +104,7 @@ module ChoiceNotes
       walk = Walk.new(map, event)
       walk.run(list, at + 1, list[at].indent)
       lines = walk.lines
-      lines = [["Goose stays with you", :good]] if forgiving_goose?(map, event, text)
+      lines = opt(:NO_SPOILERS) ? [] : [["Goose stays with you", :good]] if forgiving_goose?(map, event, text)
       notes[text] = lines unless lines.empty?
     end
   end
@@ -203,7 +206,7 @@ module ChoiceNotes
         return :stop if w.run(list, n + 1, list[n].indent, depth)
         w
       end
-      return :stop if walks.empty? || walks.map { |w| w.lines }.uniq.size > 1
+      return :stop if walks.empty? || walks.map { |w| w.everything }.uniq.size > 1
       walks[0].instance_variables.each { |v| instance_variable_set(v, walks[0].instance_variable_get(v)) }
       done + 1
     end
@@ -290,6 +293,21 @@ module ChoiceNotes
     # * What there is to say, the worst first
     #------------------------------------------------------------------------
     def lines
+      ChoiceNotes.opt(:NO_SPOILERS) ? costs : everything
+    end
+
+    # Without spoilers: only what it costs you, Sins, and fights.
+    def costs
+      l = []
+      l << [sins, @sin > 0 ? :bad : :good] if @sin != 0
+      l << ["Starts a fight", :none] if @fight
+      l << ["#{ChoiceNotes.signed(@gold)} souls", :none] if @gold < 0
+      shorten(l + goods_lines.select { |text, _| text[0, 1] == "-" })
+    end
+
+    def sins; "#{'+' if @sin > 0}#{@sin} #{@sin.abs == 1 ? 'Sin' : 'Sins'}"; end
+
+    def everything
       return [["Game over", :bad]] if @over
       return [["Starts the next cycle", :none]] if @cycle
       bad, good, plain = [], [], []
@@ -303,8 +321,8 @@ module ChoiceNotes
       bad << ["No more levelling up", :bad] if @sw[172] && !$game_switches[172] && !ChoiceNotes.keep_level?
       too_late(bad, locks)
       bad.concat(locks.uniq.sort.map { |e| ["Locks ending #{e}", :bad] }) if ChoiceNotes.opt(:ENDINGS)
-      bad  << ["+#{@sin} #{@sin == 1 ? 'Sin' : 'Sins'}", :bad] if @sin > 0
-      good << ["#{@sin} #{@sin == -1 ? 'Sin' : 'Sins'}", :good] if @sin < 0
+      bad  << [sins, :bad]  if @sin > 0
+      good << [sins, :good] if @sin < 0
       plain.unshift(["Starts a fight", :none]) if @fight
       good << ["#{ChoiceNotes.signed(@gold)} souls", :good] if @gold > 0
       bad  << ["#{ChoiceNotes.signed(@gold)} souls", :none] if @gold < 0

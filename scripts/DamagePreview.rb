@@ -8,6 +8,9 @@
 #    everyone have no target to pick, so for those it's shown while they're
 #    selected in the list.
 #
+#    The same for healing: how much HP or MP it gives, and how much of that
+#    would be wasted.
+#
 #  GOOD TO KNOW
 #    - It uses the game's own numbers: the skill's formula, weaknesses,
 #      defense, buffs and guarding. "240-360" is the lowest and highest it
@@ -30,6 +33,7 @@ module DamagePreview
   ENABLED = true   # false = no preview
   AREA    = true   # also for attacks on all enemies, in the skill list
   CHANCES = true   # the chance to hit and to do a critical hit
+  HEALING = true   # also for healing
 
   #============================================================================
   # End of settings. Nothing below needs editing.
@@ -55,6 +59,7 @@ module DamagePreview
     base *= target.item_element_rate(user, item)
     base *= target.pdr if item.physical?
     base *= target.mdr if item.magical?
+    base *= target.rec if item.damage.recover?
     low, high  = ends(target, item, base)
     _, crit    = ends(target, item, target.apply_critical(base))
     cri = target.item_cri(user, item)
@@ -124,6 +129,89 @@ module DamagePreview
     n = numbers(user, item, target)
     text, kind = verdict(n, target.hp)
     [amount(n), chances(n), text, kind]
+  end
+
+  #--------------------------------------------------------------------------
+  # * Healing: [lowest HP, highest HP, MP], brings back?
+  #--------------------------------------------------------------------------
+  HP, MP, REMOVE = 11, 12, 22      # item effects
+  DEATH = 1
+
+  def self.heals?(item)
+    item && item.for_friend? && (item.damage.recover? || item.effects.any? { |e| [HP, MP].include?(e.code) })
+  end
+
+  # The same steps as Game_Battler#item_apply.
+  def self.healing(user, item, target)
+    low = high = mp = 0
+    if item.damage.recover?
+      n = numbers(user, item, target)
+      a = [n.low, n.high].map { |v| -v }.sort
+      if item.damage.to_mp? then mp += a[0]
+      elsif blocked(target, 0) < 100 then low, high = a
+      end
+    end
+    pha = item.is_a?(RPG::Item) ? user.pha : 1
+    item.effects.each do |e|
+      case e.code
+      when HP
+        v = blocked(target, 0) >= 100 ? 0 : ((target.mhp * e.value1 + e.value2) * target.rec * pha).to_i
+        low  += v
+        high += v
+      when MP
+        mp += blocked(target, 1) >= 100 ? 0 : ((target.mmp * e.value1 + e.value2) * target.rec * pha).to_i
+      when REMOVE then (low += 1; high += 1) if e.data_id == DEATH && target.dead? && high == 0
+      end
+    end
+    [low * item.repeats, high * item.repeats, mp * item.repeats]
+  end
+
+  # The chance in percent that a status stops it (0 = HP, 1 = MP).
+  def self.blocked(target, kind)
+    return 0 unless RPG::BaseItem.method_defined?(:hm_rv_array)
+    target.feature_objects.inject(0) { |sum, f| sum + f.hm_rv_array[kind] }
+  end
+
+  def self.heal_one(user, item, target)
+    if item.for_dead_friend? != target.dead?
+      return ["No effect", "", target.dead? ? "#{target.name} is down" : "#{target.name} isn't down", :none]
+    end
+    low, high, mp = healing(user, item, target)
+    stop = high == 0 && blocked(target, 0) >= 100 && (item.damage.recover? || item.effects.any? { |e| e.code == HP })
+    return ["No effect", "", "A status stops #{target.name} from getting HP back", :none] if stop && mp == 0
+    gets = []
+    gets << "#{range(low, high)} HP" if high > 0
+    gets << "#{comma(mp)} MP"        if mp > 0
+    text = "#{target.dead? ? 'Brings back with' : 'Heals'} #{gets.empty? ? 'nothing' : gets.join(' and ')}"
+    [text, ""] + waste(target, low, high, mp)
+  end
+
+  # What's more than there's room for.
+  def self.waste(target, low, high, mp)
+    need, thirst = target.mhp - target.hp, target.mmp - target.mp
+    lost = []
+    a, b = [low - need, 0].max, [high - need, 0].max
+    lost << (a == b ? "#{comma(b)} HP" : a == 0 ? "up to #{comma(b)} HP" : "#{range(a, b)} HP") if b > 0
+    lost << "#{comma(mp - thirst)} MP" if mp > thirst
+    return ["#{lost.join(' and ')} wasted", (high <= 0 || low - a <= 0) && (mp <= 0 || thirst <= 0) ? :none : :maybe] unless lost.empty?
+    left = need - high
+    return ["Nothing wasted", :good] if high <= 0 || left <= 0
+    ["Nothing wasted, still #{need - low == left ? '' : 'about '}#{comma(need - (low + high) / 2)} HP short", :good]
+  end
+
+  # For healing without a target to pick: yourself or everyone.
+  def self.heal_all(user, item)
+    list = item.for_user? ? [user] : $game_party.members.select { |m| m.dead? == item.for_dead_friend? }
+    return ["No effect", "", "Nobody is down", :none] if list.empty?
+    return heal_one(user, item, list[0]) if item.for_user?
+    all  = list.map { |m| healing(user, item, m) }
+    low, high, mp = all.map { |a| a[0] }.min, all.map { |a| a[1] }.max, all.map { |a| a[2] }.max
+    gets = []
+    gets << "#{range(low, high)} HP" if high > 0
+    gets << "#{comma(mp)} MP"        if mp > 0
+    full = list.zip(all).select { |m, a| m.mhp - m.hp < a[0] || a[0] == 0 }.map { |m, _| m.name }
+    text = full.empty? ? "Nothing wasted" : full.size == list.size ? "Some of it wasted on everyone" : "Some of it wasted on #{full.join(', ')}"
+    ["#{item.for_dead_friend? ? 'Brings everyone back with' : 'Heals everyone by'} #{gets.join(' and ')}", "", text, full.empty? ? :good : :maybe]
   end
 
   # For an attack without a target to pick.
@@ -212,15 +300,22 @@ class Scene_Battle < Scene_Base
       return nil unless foe && DamagePreview.attack?(item)
       return [damagepreview_cache(user, item, [foe]) { DamagePreview.one(user, item, foe) }, @enemy_window.y - @damagepreview_window.height]
     end
-    return nil unless DamagePreview.opt(:AREA)
+    if @actor_window.active
+      item = user.input && user.input.item
+      pal  = $game_party.members[@actor_window.index]
+      return nil unless pal && DamagePreview.opt(:HEALING) && DamagePreview.heals?(item)
+      return [damagepreview_cache(user, item, [pal]) { DamagePreview.heal_one(user, item, pal) }, @actor_window.y - @damagepreview_window.height]
+    end
     list = [@skill_window, @item_window].find { |l| l && l.active && l.visible }
     item = list && list.item
-    return nil unless item && DamagePreview.attack?(item) && !item.need_selection?
-    foes = $game_troop.alive_members
+    return nil if item.nil? || item.need_selection?
+    heal = DamagePreview.heals?(item) && DamagePreview.opt(:HEALING)
+    return nil unless heal || (DamagePreview.attack?(item) && DamagePreview.opt(:AREA))
+    foes = heal ? $game_party.members : $game_troop.alive_members
     return nil if foes.empty?
     # At the end of the list the cursor isn't in.
     low  = list.cursor_rect.y > (list.height - list.standard_padding * 2) / 2
-    [damagepreview_cache(user, item, foes) { DamagePreview.everyone(user, item, foes) },
+    [damagepreview_cache(user, item, foes) { heal ? DamagePreview.heal_all(user, item) : DamagePreview.everyone(user, item, foes) },
      low ? list.y : list.y + list.height - @damagepreview_window.height]
   end
 

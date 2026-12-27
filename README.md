@@ -101,7 +101,21 @@ Mod settings are saved in `ModToggles.dat` in the game folder; delete it to rese
 |---|---|
 | Enter | Switch the selected mod on/off, or open a tool |
 | → or Shift | Open that mod's options (mods marked **›**) |
+| Q / W (or Page Up / Page Down) | Other group: All, Cheats, Story, Battle, Map, Tools, Presets |
 | Esc | Back / close |
+
+**Presets** switch many mods at once:
+
+| Preset | What it does |
+|---|---|
+| Normal | How the mods start: no cheats and no Story mods, everything else on |
+| Plain game | Every mod off that can be switched |
+| Story mods | Normal, with the Story mods on |
+| Cheats | Normal, with all the cheats and Story mods on |
+| My preset 1 and 2 | Your own: Enter saves what's on now, and later brings it back. → to save over it or empty it |
+| Undo | Back to how it was before the last preset |
+
+They leave options, No H-Scenes, Borderless Fullscreen and the hotkeys as they are.
 
 - A mod whose script is missing shows greyed out as **not installed**, and selecting it does nothing.
 - Settings are saved in `ModToggles.dat`, so they're the same in every save file and survive restarts.
@@ -137,14 +151,14 @@ Mod settings are saved in `ModToggles.dat` in the game folder; delete it to rese
 | [Keep Levelling](scripts/KeepLevelling.rb) | Once the Prayer Master is dead, every bonfire also offers "Level Up", at the usual price. | Always at bonfires: also while he's alive |
 | [Keep Everything](scripts/KeepEverything.rb) | Starting the next cycle doesn't take your fairy tales, key items and special rings, and the tales on the shelves come back to your bag. Leaf's Ring and Breadcrumbs are still taken, because they'd change the story. Switch it on before you start the cycle. | Fairy tales · Key items · Rings |
 | [Kill Confirm](scripts/KillConfirm.rb) | Picking "Kill" in a conversation asks "Are you sure?" first, starting on No. | — |
-| [Choice Notes](scripts/ChoiceNotes.rb) | Shows what the choice under the cursor does before you pick it: Sins, souls and items, someone who joins you or is lost, fights, and endings it locks you out of. Read from the game's own events and your save, up to the next choice. Contains spoilers. | Endings |
+| [Choice Notes](scripts/ChoiceNotes.rb) | Shows what the choice under the cursor does before you pick it: Sins, souls and items, someone who joins you or is lost, fights, and endings it locks you out of. Read from the game's own events and your save, up to the next choice. Contains spoilers. | Endings · No spoilers (only costs, Sins and fights) |
 
 ### Exploring
 
 | Script | What it does | Menu options |
 |---|---|---|
 | [Stealth Mode](scripts/StealthMode.rb) · F4 | Enemies on the map never notice you, run at you or follow you, the Black Knight and Miranda included, and they can't start a fight by moving into you. Walking into one yourself still starts the fight. No step limit. Bosses and scripted ambushes aren't affected, and sneaking past the One Who Observes still takes real Unseen Powder. | No enemy bumps · See-through look · On/off banner |
-| [Chest Finder](scripts/ChestFinder.rb) · F6 | Bouncing arrows over every unopened chest (gold) and glowing pickup (blue) on the map you're in, and a counter of how many are left with the distance to the nearest. Mimics get a red arrow. F6 opens a list of every zone and what's still there. | Arrows on the map · Counter · Nearest one · Warn about Mimics |
+| [Chest Finder](scripts/ChestFinder.rb) · F6 | Bouncing arrows over every unopened chest (gold) and glowing pickup (blue) on the map you're in, and a counter of how many are left with the distance to the nearest. Mimics get a red arrow. F6 opens a list of every zone and what's still there. With Route Finder installed, press Enter on "Nearest one I'm missing" and it leads you there, or press Enter on a zone for the nearest one in that zone. | Arrows on the map · Counter · Nearest one · Warn about Mimics |
 | [World Map](scripts/WorldMap.rb) · N | The whole game on one map, with a marker where you are, every exit, and the chests and pickups you still need; the ones you've taken are ticked off. Press Enter on an area to see it up close, drawn from your game's own graphics, and Enter there to have the Route Finder lead you to it. The areas of endings C and D stay hidden until you're in them. | Chests and pickups · Ending areas (spoilers) |
 | [Route Finder](scripts/RouteFinder.rb) · R | Pick a zone, bonfire or boss and a green arrow leads you there, exit by exit. It knows which doors are open in your save; if the way is closed it says where and what's missing. The arrow points straight at the next exit, so you still find your own way around walls. Places you can only leave by bonfire tell you which one to warp to. | Arrow · Line at the bottom |
 | [Lost Souls Marker](scripts/LostSouls.rb) | After you die, says how many souls you left and where, and points a blue arrow at them on that map. Route Finder gets a "Lost souls" page that leads you back to them, and the World Map marks them. In a few areas the game has no spot for them; it says "gone for good" then. | Line at the bottom · Arrow · Guide me right away (starts Route Finder when you die) |
@@ -163,10 +177,10 @@ Mod settings are saved in `ModToggles.dat` in the game folder; delete it to rese
 
 | Script | What it does | Menu options |
 |---|---|---|
-| [Enemy HP Display](scripts/EnemyHPDisplay.rb) | Shows HP numbers on the enemies' HP bars in battle. Very large numbers are shortened to fit. | Number style: HP / max, HP, or % |
-| [Enemy Weaknesses](scripts/EnemyWeakness.rb) · I | Shows what an enemy is weak to, resists and is immune to, and which statuses work on it, while you pick a target. Press I while choosing what to do to look at the enemies one by one. | While picking a target · Statuses |
-| [Damage Preview](scripts/DamagePreview.rb) | While you pick a target, shows how much your attack, skill or item will do to that enemy, whether it would kill it, and the chance to hit and to do a critical hit. Attacks that hit everyone show it while they're selected in the list. Uses the game's own damage formulas. A boss with another form isn't done yet when it says "Kills it". | Attacks on everyone · Chances |
-| [Turn Order](scripts/TurnOrder.rb) | Shows who acts next while you choose what to do: you in green, enemies in red, grey if they can't move. Worked out from the gauges the game uses instead of turns, as things are now. | — |
+| [Enemy HP Display](scripts/EnemyHPDisplay.rb) | Shows HP numbers on the enemies' HP bars in battle. Very large numbers are shortened to fit. Status icons show how many of that enemy's turns they still last; no number means it doesn't wear off by itself, like poison. | Number style: HP / max, HP, or % · Turns of statuses |
+| [Enemy Weaknesses](scripts/EnemyWeakness.rb) · I | Shows what an enemy is weak to, resists and is immune to, and which statuses work on it, while you pick a target. Press I while choosing what to do to look at the enemies one by one. In the skill list, "Weak" stands next to your skills that hit a weakness. | While picking a target · Statuses · In the skill list |
+| [Damage Preview](scripts/DamagePreview.rb) | While you pick a target, shows how much your attack, skill or item will do to that enemy, whether it would kill it, and the chance to hit and to do a critical hit. Attacks that hit everyone show it while they're selected in the list. Uses the game's own damage formulas. A boss with another form isn't done yet when it says "Kills it". Also shows how much a healing skill or item heals, and how much of it is wasted. | Attacks on everyone · Chances · Healing |
+| [Turn Order](scripts/TurnOrder.rb) | Shows who acts next while you choose what to do: you in green, enemies in red, grey if they can't move. Worked out from the gauges the game uses instead of turns, as things are now. Marks and counts the enemy turns before your next one ("3 hits before you"); an enemy may do something else than attack. | Hits before you |
 | [Borderless Fullscreen](scripts/BorderlessFullscreen.rb) · Alt+Enter, F5 | Fills the screen with a borderless window. Your screen keeps its resolution and other windows stay as they are. Replaces the game's own Alt+Enter, which switches the whole screen to 640x480. If the game *starts* in the old fullscreen, this leaves it and goes borderless; to skip the blink that causes, press F1 and turn off "Launch in Full Screen". Writes what it did to `BorderlessFullscreen.log` in the game folder. | Start in fullscreen · Keep the shape (black sides; off stretches the picture) · Sharp pixels (exactly 2x or 3x the size, so letters stay even; off fills the height) |
 | [Pickup Fix](scripts/PickupFix.rb) | Fixes a bug in the game: after about twelve summons, the "Item GET!" messages stopped showing. | None, always on |
 | [Message Backlog](scripts/MessageBacklog.rb) · L | Scroll back through the last 300 messages and the choices you made, also in the middle of a conversation. It's kept in your save. | Keep new messages · Faces · Battles too |
@@ -180,7 +194,7 @@ Mod settings are saved in `ModToggles.dat` in the game folder; delete it to rese
 | [Bonfire Teleport](scripts/BonfireTeleport.rb) · F11 | **Rest here** heals and cures your party and refills your flasks, wherever you are. Below it, travel to any bonfire you've lit. Travelling runs the game's own warp steps, so music, weather and story steps happen as usual, and that bonfire becomes your respawn point. | Rest here |
 | [Remote Ezwald](scripts/RemoteEzwald.rb) · E | Have Ezwald remove your Sins from anywhere, for his usual 5,000 souls each: one, or as many as you can pay for. You have to have met him, and he has to be alive. | Without him |
 | [Loadouts](scripts/Loadouts.rb) · T | Five sets of your weapon and rings. T puts on the next one, Shift+T opens the list to save, change or clear them. Each set can also leave spells out of your list in battle; the game has no spell slots, so you can still cast them all with another set. Follows reinforced weapons, and tells you what you don't have anymore. Only for your own character. | — |
-| [Shop Anywhere](scripts/ShopAnywhere.rb) · B | Open the shop of any seller you've met from anywhere, with their own goods and prices. Sellers who died or left are greyed out. | Gone sellers too |
+| [Shop Anywhere](scripts/ShopAnywhere.rb) · B | Open the shop of any seller you've met from anywhere, with their own goods and prices. Sellers who died or left are greyed out. "Find an item..." at the bottom lists everything they all sell and who sells it cheapest. | Gone sellers too |
 
 ### Mod Menu
 
