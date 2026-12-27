@@ -2,7 +2,7 @@
 
 Ruby (RGSS3) scripts for **BLACK SOULS** that make the game easier or completely effortless: God Mode, One-Hit Kill, enemies that never chase you, escapes that never fail, keeping your souls when you die, killing without gaining Sin, endless flasks and items, free weapon upgrades, a world map, an arrow that leads you anywhere, labels on every exit, arrows over missed chests, a message backlog, enemy HP numbers, trackers for quests, fairy tales, bosses and endings, an item giver, a soul editor, and resting and bonfire travel from anywhere.
 
-- **38 scripts**, each works **on its own** in any combination.
+- **42 scripts**, each works **on its own** in any combination.
 - An optional **Mod Menu** (press **M**) to switch every mod and its options in-game.
 - **Hotkeys** that work with or without the menu.
 
@@ -81,6 +81,7 @@ Mod settings are saved in `ModToggles.dat` in the game folder; delete it to rese
 | **L** | Message Backlog | — |
 | **E** | Remote Ezwald | — |
 | **B** | Shop Anywhere | — |
+| **T** | Loadouts: next set | Loadouts: list |
 | **I** | Enemy Weaknesses (in battle) | — |
 | **M** | Mod Menu | — |
 | **Alt+Enter** or **F5** | Borderless Fullscreen | — |
@@ -146,6 +147,7 @@ Mod settings are saved in `ModToggles.dat` in the game folder; delete it to rese
 | [Chest Finder](scripts/ChestFinder.rb) · F6 | Bouncing arrows over every unopened chest (gold) and glowing pickup (blue) on the map you're in, and a counter of how many are left with the distance to the nearest. Mimics get a red arrow. F6 opens a list of every zone and what's still there. | Arrows on the map · Counter · Nearest one · Warn about Mimics |
 | [World Map](scripts/WorldMap.rb) · N | The whole game on one map, with a marker where you are, every exit, and the chests and pickups you still need; the ones you've taken are ticked off. Press Enter on an area to see it up close, drawn from your game's own graphics, and Enter there to have the Route Finder lead you to it. The areas of endings C and D stay hidden until you're in them. | Chests and pickups · Ending areas (spoilers) |
 | [Route Finder](scripts/RouteFinder.rb) · R | Pick a zone, bonfire or boss and a green arrow leads you there, exit by exit. It knows which doors are open in your save; if the way is closed it says where and what's missing. The arrow points straight at the next exit, so you still find your own way around walls. Places you can only leave by bonfire tell you which one to warp to. | Arrow · Line at the bottom |
+| [Lost Souls Marker](scripts/LostSouls.rb) | After you die, says how many souls you left and where, and points a blue arrow at them on that map. Route Finder gets a "Lost souls" page that leads you back to them, and the World Map marks them. In a few areas the game has no spot for them; it says "gone for good" then. | Line at the bottom · Arrow · Guide me right away (starts Route Finder when you die) |
 | [Exit Labels](scripts/ExitLabels.rb) | A label shows where a door, path or map edge leads when you get close: "To Rotten Burg". It follows the story, so an exit that changes gets the right name. Warps that ask you first have no label. | Same-zone exits: also label exits that stay in the same zone |
 
 ### Trackers
@@ -163,6 +165,8 @@ Mod settings are saved in `ModToggles.dat` in the game folder; delete it to rese
 |---|---|---|
 | [Enemy HP Display](scripts/EnemyHPDisplay.rb) | Shows HP numbers on the enemies' HP bars in battle. Very large numbers are shortened to fit. | Number style: HP / max, HP, or % |
 | [Enemy Weaknesses](scripts/EnemyWeakness.rb) · I | Shows what an enemy is weak to, resists and is immune to, and which statuses work on it, while you pick a target. Press I while choosing what to do to look at the enemies one by one. | While picking a target · Statuses |
+| [Damage Preview](scripts/DamagePreview.rb) | While you pick a target, shows how much your attack, skill or item will do to that enemy, whether it would kill it, and the chance to hit and to do a critical hit. Attacks that hit everyone show it while they're selected in the list. Uses the game's own damage formulas. A boss with another form isn't done yet when it says "Kills it". | Attacks on everyone · Chances |
+| [Turn Order](scripts/TurnOrder.rb) | Shows who acts next while you choose what to do: you in green, enemies in red, grey if they can't move. Worked out from the gauges the game uses instead of turns, as things are now. | — |
 | [Borderless Fullscreen](scripts/BorderlessFullscreen.rb) · Alt+Enter, F5 | Fills the screen with a borderless window. Your screen keeps its resolution and other windows stay as they are. Replaces the game's own Alt+Enter, which switches the whole screen to 640x480. If the game *starts* in the old fullscreen, this leaves it and goes borderless; to skip the blink that causes, press F1 and turn off "Launch in Full Screen". Writes what it did to `BorderlessFullscreen.log` in the game folder. | Start in fullscreen · Keep the shape (black sides; off stretches the picture) · Sharp pixels (exactly 2x or 3x the size, so letters stay even; off fills the height) |
 | [Pickup Fix](scripts/PickupFix.rb) | Fixes a bug in the game: after about twelve summons, the "Item GET!" messages stopped showing. | None, always on |
 | [Message Backlog](scripts/MessageBacklog.rb) · L | Scroll back through the last 300 messages and the choices you made, also in the middle of a conversation. It's kept in your save. | Keep new messages · Faces · Battles too |
@@ -175,6 +179,7 @@ Mod settings are saved in `ModToggles.dat` in the game folder; delete it to rese
 | [Soul Editor](scripts/SoulEditor.rb) · Shift+F11 | Add, remove or set your souls by any amount. Type the number or change it digit by digit; a preview shows the result first. Capped at the game's maximum of 99,999,999. Banked souls aren't touched. | — |
 | [Bonfire Teleport](scripts/BonfireTeleport.rb) · F11 | **Rest here** heals and cures your party and refills your flasks, wherever you are. Below it, travel to any bonfire you've lit. Travelling runs the game's own warp steps, so music, weather and story steps happen as usual, and that bonfire becomes your respawn point. | Rest here |
 | [Remote Ezwald](scripts/RemoteEzwald.rb) · E | Have Ezwald remove your Sins from anywhere, for his usual 5,000 souls each: one, or as many as you can pay for. You have to have met him, and he has to be alive. | Without him |
+| [Loadouts](scripts/Loadouts.rb) · T | Five sets of your weapon and rings. T puts on the next one, Shift+T opens the list to save, change or clear them. Each set can also leave spells out of your list in battle; the game has no spell slots, so you can still cast them all with another set. Follows reinforced weapons, and tells you what you don't have anymore. Only for your own character. | — |
 | [Shop Anywhere](scripts/ShopAnywhere.rb) · B | Open the shop of any seller you've met from anywhere, with their own goods and prices. Sellers who died or left are greyed out. | Gone sellers too |
 
 ### Mod Menu
@@ -198,7 +203,7 @@ module OneHitKill
 ```
 
 - `START_ENABLED` is whether God Mode, One-Hit Kill or Stealth Mode is on the very first time; after that your last choice is kept.
-- `ENABLED = false` turns No H-Scenes, Enemy HP Display, Enemy Weaknesses, Exit Labels, Infinite Items, Keep Souls, Always Escape, No Sin, Infinite Flasks, Free Upgrades or any of the Story scripts off without removing it.
+- `ENABLED = false` turns No H-Scenes, Enemy HP Display, Enemy Weaknesses, Damage Preview, Turn Order, Lost Souls Marker, Exit Labels, Infinite Items, Keep Souls, Always Escape, No Sin, Infinite Flasks, Free Upgrades or any of the Story scripts off without removing it.
 - Hotkeys are set by `TOGGLE_KEY` (`:F7`, `:F8`, or a Windows virtual-key code for Stealth Mode) or `OPEN_KEY` (Windows virtual-key codes).
 - When the Mod Menu is installed, anything changed in the menu takes priority over these values.
 

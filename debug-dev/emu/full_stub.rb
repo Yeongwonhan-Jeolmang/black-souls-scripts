@@ -158,7 +158,21 @@ module RPG
     attr_accessor :scope, :occasion, :speed, :success_rate, :repeats, :tp_gain, :hit_type, :animation_id, :damage, :effects
     class Damage; attr_accessor :type, :element_id, :formula, :variance, :critical; end
     class Effect; attr_accessor :code, :data_id, :value1, :value2; def initialize(c = 0, d = 0, v1 = 0, v2 = 0); @code, @data_id, @value1, @value2 = c, d, v1, v2; end; end   # as RGSS's
-    def for_opponent?; false; end; def for_friend?; false; end
+    # As in the RGSS3 reference.
+    def for_opponent?; [1, 2, 3, 4, 5, 6].include?(@scope); end
+    def for_friend?;   [7, 8, 9, 10, 11].include?(@scope);  end
+    def for_dead_friend?; [9, 10].include?(@scope);         end
+    def for_user?;     @scope == 11;                        end
+    def for_one?;      [1, 3, 7, 9, 11].include?(@scope);   end
+    def for_random?;   [3, 4, 5, 6].include?(@scope);       end
+    def number_of_targets; for_random? ? @scope - 2 : 0;    end
+    def for_all?;      [2, 8, 10].include?(@scope);         end
+    def need_selection?; [1, 7, 9].include?(@scope);        end
+    def battle_ok?;    [0, 1].include?(@occasion);          end
+    def menu_ok?;      [0, 2].include?(@occasion);          end
+    def certain?;      @hit_type == 0;                      end
+    def physical?;     @hit_type == 1;                      end
+    def magical?;      @hit_type == 2;                      end
   end
   class Skill < UsableItem; attr_accessor :stype_id, :mp_cost, :tp_cost, :message1, :message2, :required_wtype_id1, :required_wtype_id2; end
   class Item < UsableItem; attr_accessor :itype_id, :price, :consumable; def key_item?; @itype_id == 2; end; end
@@ -209,15 +223,9 @@ class RPG::UsableItem
   def need_selection?; [1, 7, 9].include?(@scope); end
   def for_one?; [1, 3, 7, 9].include?(@scope); end
   def for_all?; [2, 8, 10].include?(@scope); end
-  def for_dead_friend?; [9, 10].include?(@scope); end
-  def for_user?; @scope == 11; end
-  def number_of_targets; 1; end
-  def for_random?; false; end
-  def certain?; @hit_type == 0; end; def physical?; @hit_type == 1; end; def magical?; @hit_type == 2; end
-  def battle_ok?; true; end; def menu_ok?; true; end
   class Damage; def none?; @type == 0; end; def to_hp?; [1, 3, 5].include?(@type); end
     def to_mp?; [2, 4, 6].include?(@type); end; def recover?; [3, 4].include?(@type); end
-    def drain?; [5, 6].include?(@type); end; def sign; recover? ? -1 : 1; end; def eval(a, b, v); 0; end; end
+    def drain?; [5, 6].include?(@type); end; def sign; recover? ? -1 : 1; end; def eval(a, b, v); [Kernel.eval(@formula), 0].max * sign rescue 0; end; end
 end
 class RPG::Class; def exp_for_level(l); l * 100; end; end
 class Color; def self._load(s); r = s.unpack('E4'); new(*r); end; def _dump(l); to_a.pack('E4'); end; end

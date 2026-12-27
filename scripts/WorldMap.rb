@@ -1160,6 +1160,7 @@ class Scene_WorldMap < Scene_MenuBase
       end
     end
     labels(b, seen, z)
+    mark_souls(b)
     mark_player
     bars("#{area.name}#{'   (you are here)' if @picked == @here}", count_text(@picked),
          "Arrows: choose   Enter: look closer   Q/W: zoom   Shift: where I am")
@@ -1256,6 +1257,25 @@ class Scene_WorldMap < Scene_MenuBase
     end
     b.fill_rect(6, 6, 4, 4, white)
     b
+  end
+
+  # The souls you dropped when you died.
+  def mark_souls(b)
+    n = $game_variables[19].to_i
+    return unless $game_switches[69] && n > 0
+    map, sx, sy = [21, 22, 23].map { |v| $game_variables[v] }
+    return if @painter ? map != @picked : !@shown.include?(map)
+    x, y = (@painter ? area_spot(sx, sy) : spot(map, sx, sy)).map { |v| v.round }
+    return unless on_screen?(x, y)
+    dot(b, x, y, 6, Color.new(90, 180, 255))
+    text = "#{n.to_s.reverse.scan(/\d{1,3}/).join(',').reverse} souls"
+    b.font.size = 17
+    w  = b.text_size(text).width + 10
+    lx = [[x + 10, 2].max, Graphics.width - w - 2].min
+    ly = [[y - 10, BAR + 2].max, Graphics.height - BAR - 22].min
+    b.fill_rect(lx, ly, w, 19, Color.new(0, 0, 0, 190))
+    b.font.color = Color.new(170, 215, 255)
+    b.draw_text(lx + 4, ly, w - 4, 19, text)
   end
 
   def mark_player
@@ -1392,6 +1412,7 @@ class Scene_WorldMap < Scene_MenuBase
     b = @canvas.bitmap
     b.clear
     draw_marks(b)
+    mark_souls(b)
     mark_player
     guide = defined?(RouteFinder) && @picked != @here ? "Enter: guide me there   " : ""
     bars("#{a.name}#{'   (you are here)' if @picked == @here}", count_text(@picked),

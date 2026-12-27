@@ -57,6 +57,9 @@ ruby integration.rb ..\..\Scripts.rvdata2     (the whole game from a built pack)
 | `small_test.rb` | Enemy HP Display in every fight, Infinite Items, Message Backlog |
 | `scenes_test.rb` | No H-Scenes with every choice in the game and every event that leads to a scene |
 | `story_mods_test.rb` | The Story scripts on the game's own events, each off and on |
+| `battle_info_test.rb` | Damage Preview against the game's own damage for every skill, Turn Order against its gauges in 600 fights |
+| `souls_route_test.rb` | Lost Souls Marker with the real death event, and walking back to souls dropped all over the game |
+| `loadouts_test.rb` | Loadouts with real key presses |
 | `helper_mods_test.rb` | Remote Ezwald, Shop Anywhere, Choice Notes on every choice in the game, Enemy Weaknesses for every enemy |
 | `sin_test.rb` | No Sin with every event step that adds a Sin |
 | `souls_test.rb` | Keep Souls with the game's real death event; the Soul Editor |

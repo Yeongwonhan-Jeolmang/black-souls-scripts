@@ -1035,27 +1035,54 @@ module RouteFinder
     BOSSES.each_with_index.map { |b, i| [b, i] }.reject { |b, _| b[0] == "Behemoth" && (b[1] == 66) != !!$game_switches[35] }
   end
 
-  # A target is [:zone, name], [:f, bonfire] or [:b, boss].
+  # The souls you dropped when you died: [:souls, map, x, y], or nil.
+  def self.souls
+    return nil unless $game_switches[69] && $game_variables[19].to_i > 0
+    [:souls] + [21, 22, 23].map { |v| $game_variables[v] }
+  end
+
+  # How you came to the map they're on. They're in the same part of it.
+  def self.souls_from;    $game_system.instance_variable_get(:@route_souls);    end
+  def self.souls_from=(o) $game_system.instance_variable_set(:@route_souls, o); end
+
+  # Can you walk to the souls from this arrival spot? If it leads to all the
+  # exits that the spot you came by leads to, yes.
+  def self.same_part?(spot)
+    from = souls_from
+    return true if !SPLIT.include?(spot[0]) || spot == from
+    return true unless from && from[0] == spot[0] && REACH[from] && REACH[spot]
+    here, there = [from, spot].map { |o| REACH[o].map { |e| e[0] } }
+    here.empty? ? there.empty? : (here - there).empty?
+  end
+
+  # A target is [:zone, name], [:f, bonfire], [:b, boss] or the souls.
   def self.target_name(t)
     case t[0]
     when :zone then t[1]
     when :f    then "#{BONFIRES[t[1]][0]} bonfire"
     when :b    then BOSSES[t[1]][0]
+    when :souls then "#{$game_variables[19].to_s.reverse.scan(/\d{1,3}/).join(",").reverse} lost souls"
     end
   end
 
   def self.target_maps(t)
+    return [t[1]] if t[0] == :souls
     t[0] == :zone ? ZONES.find { |n, _| n == t[1] }[1] : [(t[0] == :f ? BONFIRES : BOSSES)[t[1]][1]]
   end
 
   # [x, y] of a bonfire or boss.
   def self.target_point(t)
+    return t[2, 2] if t[0] == :souls
     t[0] == :zone ? nil : (t[0] == :f ? BONFIRES : BOSSES)[t[1]][2, 2]
   end
 
   # Steps from an arrival spot to the target, or nil if it isn't there.
   def self.goal_cost(t, spot, strict)
     return target_maps(t).include?(spot[0]) ? 0 : nil if t[0] == :zone
+    if t[0] == :souls
+      return nil unless spot[0] == t[1] && same_part?(spot)
+      return (spot[1] - t[2]).abs + (spot[2] - t[3]).abs
+    end
     p = (REACH_POINTS[spot] || []).find { |k, i, _| k == t[0] && i == t[1] }
     return nil unless p
     p[3..-1].all? { |g| gate_open?(g) } || !strict ? p[2] : nil
@@ -1201,7 +1228,9 @@ module RouteFinder
   # Is the target on this map, and can you walk to it from here?
   def self.here?(t)
     return false unless target_maps(t).include?($game_map.map_id)
-    return true if t[0] == :zone || !SPLIT.include?($game_map.map_id) || !REACH_POINTS[origin]
+    return true if t[0] == :zone || !SPLIT.include?($game_map.map_id)
+    return origin.nil? || origin[0] != t[1] || same_part?(origin) if t[0] == :souls
+    return true unless REACH_POINTS[origin]
     !goal_cost(t, origin, false).nil?
   end
 
@@ -1312,11 +1341,28 @@ class RouteGuide
     @frame += 1
     @done -= 1 if @done > 0
     busy = $game_map.interpreter.running? || $game_message.busy?
+    follow_souls
     refresh if !busy && changed?
-    arrive if !busy && @spot && @spot_is_target && near?(@spot)
+    arrive if !busy && @spot && @spot_is_target && !souls? && near?(@spot)
     draw_arrow(!busy && @spot && RouteFinder.opt(:SHOW_ARROW) ? @spot : nil)
     draw_line(busy || !RouteFinder.opt(:SHOW_LINE) ? "" : @text.to_s)
     @text = "" if @done == 0 && RouteFinder.guide.nil?
+  end
+
+  def souls?; RouteFinder.guide && RouteFinder.guide[0] == :souls; end
+
+  # You're only there once you've picked them up. If you die on the way, you
+  # left other ones, somewhere else.
+  def follow_souls
+    return unless souls?
+    now = RouteFinder.souls
+    return if now == RouteFinder.guide
+    RouteFinder.guide = now
+    return if now
+    @text = "You have your souls back"
+    @done = DONE
+    @spot = nil
+    look
   end
 
   # A new map or target is looked at right away. Doors are checked twice a
@@ -1343,7 +1389,7 @@ class RouteGuide
     name = RouteFinder.target_name(t)
     if kind == :here
       point = RouteFinder.target_point(t)
-      return arrive if point.nil? || near?(point)
+      return arrive if point.nil? || (!souls? && near?(point))
       @spot = point
       @spot_is_target = true
       @text = "#{name}: on this map"
@@ -1471,12 +1517,13 @@ end
 #==============================================================================
 class Window_RoutePages < Window_HorzCommand
   def window_width; Graphics.width; end
-  def col_max;      3;              end
+  def col_max;      RouteFinder.souls ? 4 : 3; end
 
   def make_command_list
     add_command("Zones", :zone)
     add_command("Bonfires", :f)
     add_command("Bosses", :b)
+    add_command("Lost souls", :souls) if RouteFinder.souls
   end
 
   # Up/Down belong to the list below.
@@ -1546,6 +1593,8 @@ class Window_RouteDetails < Window_Base
     line(RouteFinder.target_name(t), system_color)
     if t[0] == :b
       line("In #{RouteFinder.zone(RouteFinder::BOSSES[t[1]][1])}")
+    elsif t[0] == :souls
+      line("In #{RouteFinder.zone(t[1])}")
     elsif t[0] == :f && !$game_switches[RouteFinder::BONFIRES[t[1]][4]]
       line("Not lit yet")
     end
@@ -1630,6 +1679,7 @@ class Scene_RouteFinder < Scene_MenuBase
     case page
     when :zone then RouteFinder::ZONES.map { |n, _| [:zone, n] }.sort_by { |_, n| n.sub(/\AThe /, "") }
     when :f    then (0...RouteFinder::BONFIRES.size).map { |i| [:f, i] }
+    when :souls then [RouteFinder.souls].compact
     else            RouteFinder.bosses.map { |_, i| [:b, i] }
     end
   end
@@ -1669,6 +1719,8 @@ class Game_Player < Game_Character
   alias routefinder_perform_transfer perform_transfer
   def perform_transfer
     moved = transfer?
+    # Dying: remember how you came to where your souls are now.
+    RouteFinder.souls_from = RouteFinder.origin if moved && RouteFinder.souls == [:souls, $game_map.map_id, @x, @y]
     routefinder_perform_transfer
     RouteFinder.origin = [$game_map.map_id, @x, @y] if moved
   end

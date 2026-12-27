@@ -85,6 +85,22 @@ ShopAnywhere::SELLERS.each { |x| ShopAnywhere.log[x.name] = true }
 s = open_scene(Scene_ShopAnywhere); w = s.instance_variable_get(:@list_window)
 check "Shop Anywhere: all nine listed", w.item_max == 9
 w.item_max.times { |i| w.select(i); s.update; tight("Shop Anywhere line #{i + 1}") }
+names = $data_weapons.compact.select { |x| !x.name.empty? && $game_party.members[0].equippable?(x) }.sort_by { |x| -x.name.size }
+rings = $data_armors.compact.select { |x| x.etype_id == 4 && !x.name.empty? }.sort_by { |x| -x.name.size }
+$data_skills.compact.select { |x| x.stype_id == 2 && x.name.size > 0 }.each { |x| Loadouts.hero.learn_skill(x.id) }
+5.times { |i| Loadouts.sets[i] = { :gear => [[:w, names[i].id], nil, nil, nil] + rings[i * 4, 4].map { |r| [:a, r.id] }, :hide => [] } }
+s = open_scene(Scene_Loadouts); w = s.instance_variable_get(:@list_window)
+5.times { |i| w.select(i); s.update; tight("Loadouts #{i + 1}") }
+$game_party.gain_item(names[0], 1)
+s.on_set; tight("Loadouts menu"); s.on_spells; tight("Loadouts spells"); s.on_spells_close; s.on_menu_close
+$game_switches[69] = true; $game_variables[19] = 9_999_999; $game_variables[21] = 23; $game_variables[22] = $game_variables[23] = 5
+[23, 18].each do |m|
+  $game_variables[21] = m
+  s = open_scene(Scene_RouteFinder); s.instance_variable_get(:@pages_window).select_symbol(:souls); s.show; tight("Route Finder, lost souls")
+  wide = LostSouls::ZONES.map { |z, l| $game_variables[21] = l[0]; b = Bitmap.new(10, 10); b.font.size = 20; [b.text_size(LostSouls.text).width, z] }.max
+  check "Lost Souls Marker: the longest line fits (#{wide[0]})", wide[0] < 640 - 30
+end
+$game_switches[69] = false
 s = open_scene(Scene_MessageBacklog); tight("Message Backlog")
 s = open_scene(Scene_SoulEditor); tight("Soul Editor")
 c = s.instance_variable_get(:@command)

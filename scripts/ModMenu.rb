@@ -14,7 +14,8 @@
 #      F11 Bonfire Teleport, Shift+F3 Sin & Quest Tracker, Shift+F4 Fairy
 #      Tale Tracker, Shift+F7 Ending Tracker, Shift+F8 Boss Tracker,
 #      Shift+F11 Soul Editor, N World Map, R Route Finder, L Message
-#      Backlog).
+#      Backlog, E Remote Ezwald, B Shop Anywhere, I Enemy Weaknesses,
+#      T Loadouts).
 #
 #  CONTROLS
 #      Enter       switch the selected mod on/off (or open it, for tools)
@@ -184,6 +185,7 @@ module ModMenu
     "Remote Ezwald"    => [:RemoteEzwald,    :OPEN_KEY,   false],
     "Shop Anywhere"    => [:ShopAnywhere,    :OPEN_KEY,   false],
     "Enemy Weaknesses" => [:EnemyWeakness,   :OPEN_KEY,   false],
+    "Loadouts"         => [:Loadouts,        :SWAP_KEY,   false],
   }
 
   # A key as text: F1-F12, A-Z, 0-9, or the symbol's name (:F7).
@@ -273,6 +275,12 @@ module ModMenu
       bool(m, :ON_TARGET, "While picking a target", "Off: only with its key."),
       bool(m, :STATUSES, "Statuses", "Also poison, sleep and so on.")] end
 
+    setting_mod(l, :DamagePreview, "Damage Preview", "What your attack will do to the enemy you aim at.") do |m| [
+      bool(m, :AREA, "Attacks on everyone", "Shown while they're selected in the list."),
+      bool(m, :CHANCES, "Chances", "The chance to hit and to do a critical hit.")] end
+
+    setting_mod(l, :TurnOrder, "Turn Order", "Shows who acts next in battle.")
+
     setting_mod(l, :ExitLabels, "Exit Labels", "Shows where a door or path leads when you get close.") do |m| [
       bool(m, :SAME_ZONE, "Same-zone exits", "Also label exits that stay in the same zone.")] end
 
@@ -334,6 +342,11 @@ module ModMenu
     else
       missing(l, "Route Finder", "RouteFinder")
     end
+
+    setting_mod(l, :LostSouls, "Lost Souls Marker", "Shows where you dropped your souls.") do |m| [
+      bool(m, :SHOW_LINE, "Line at the bottom", "How many there are, and where."),
+      bool(m, :SHOW_ARROW, "Arrow", "The blue arrow on their map."),
+      (bool(m, :AUTO_GUIDE, "Guide me right away", "Route Finder starts by itself when you die.") if mod(:RouteFinder))] end
 
     if mod(:MessageBacklog) && defined?(Scene_MessageBacklog)
       ml = mod(:MessageBacklog)
@@ -401,6 +414,13 @@ module ModMenu
       missing(l, "Shop Anywhere", "ShopAnywhere")
     end
 
+    if mod(:Loadouts) && defined?(Scene_Loadouts)
+      l << Entry.new("Loadouts", "Sets of gear and spells to swap between.", nil, nil, [],
+                     lambda { SceneManager.goto(Scene_Loadouts); true })
+    else
+      missing(l, "Loadouts", "Loadouts")
+    end
+
     l.each { |e| e.key = hotkey_text(e.label) if e.available? }
     l
   end
@@ -446,7 +466,7 @@ end
 end
 [:ItemGiver, :SoulEditor, :BonfireTeleport, :QuestTracker, :FairyTaleTracker,
  :BossTracker, :EndingTracker, :ChestFinder, :WorldMap, :RouteFinder, :MessageBacklog,
- :RemoteEzwald, :ShopAnywhere, :EnemyWeakness].each do |mn|
+ :RemoteEzwald, :ShopAnywhere, :EnemyWeakness, :Loadouts].each do |mn|
   m = ModMenu.mod(mn)
   next unless m && m.respond_to?(:poll_key)
   m.singleton_class.class_eval do

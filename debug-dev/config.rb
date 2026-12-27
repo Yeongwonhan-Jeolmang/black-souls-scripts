@@ -30,10 +30,10 @@ module Cfg
     ['Sin & Quest Tracker', 'QuestTracker'], ['Fairy Tale Tracker', 'FairyTaleTracker'],
     ['Boss Tracker', 'BossTracker'], ['Ending Tracker', 'EndingTracker'],
     ['Chest Finder', 'ChestFinder'], ['Exit Labels', 'ExitLabels'], ['No H-Scenes', 'NoHScenes'], ['Choice Notes', 'ChoiceNotes'],
-    ['Enemy HP Display', 'EnemyHPDisplay'], ['Enemy Weaknesses', 'EnemyWeakness'], ['Infinite Items', 'InfiniteItems'],
-    ['World Map', 'WorldMap'], ['Route Finder', 'RouteFinder'], ['Message Backlog', 'MessageBacklog'],
+    ['Enemy HP Display', 'EnemyHPDisplay'], ['Enemy Weaknesses', 'EnemyWeakness'], ['Damage Preview', 'DamagePreview'], ['Turn Order', 'TurnOrder'], ['Infinite Items', 'InfiniteItems'],
+    ['World Map', 'WorldMap'], ['Route Finder', 'RouteFinder'], ['Lost Souls Marker', 'LostSouls'], ['Message Backlog', 'MessageBacklog'],
     ['Pickup Fix', 'PickupFix'], ['Borderless Fullscreen', 'BorderlessFullscreen'], ['Item Giver', 'ItemGiver'], ['Soul Editor', 'SoulEditor'], ['Bonfire Teleport', 'BonfireTeleport'],
-    ['Remote Ezwald', 'RemoteEzwald'], ['Shop Anywhere', 'ShopAnywhere'],
+    ['Remote Ezwald', 'RemoteEzwald'], ['Shop Anywhere', 'ShopAnywhere'], ['Loadouts', 'Loadouts'],
     ['Mod Menu', 'ModMenu'],
   ]
   SLOT_NAMES = SLOTS.map(&:first)
