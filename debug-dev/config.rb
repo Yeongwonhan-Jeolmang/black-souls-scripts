@@ -17,6 +17,9 @@ module Cfg
   DATA_COPY = File.join(ROOT, 'work', 'Data')   # one copy of the game's Data that every test reads (run_all gives each parallel worker its own WORK)
   PACK  = File.expand_path(File.join(ROOT, '..', 'Scripts.rvdata2'))
 
+  # The Eclipse is a separate mod with its own Scripts.rvdata2, not in the pack.
+  ECLIPSE = File.expand_path(File.join(ROOT, '..', 'the-eclipse'))
+
   # [slot name in the game's script list, file name], in install order (Mod
   # Menu last). Slots with these names in the game's own Scripts.rvdata2 are
   # skipped, so a copy of the game that already has the mods works too.

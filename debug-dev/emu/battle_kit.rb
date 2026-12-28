@@ -19,6 +19,7 @@
 #   b.window(:enemy)                        a window, by what its variable starts with
 #   b.text(:damagepreview)                  what it says, or nil if it's not on the screen
 #   b.shown                                 the names of the windows on the screen
+#   b.choose = 1                            the 2nd answer whenever there's a choice
 #   b.over?                                 has the fight ended?
 #
 # Messages are closed as they come. A fight that gets stuck raises Fight::Stuck
@@ -31,6 +32,7 @@ class Fight
   class << self; attr_accessor :now; end
 
   attr_reader :scene, :troop, :messages
+  attr_accessor :choose
 
   def initialize(troop = :three, party: [], gold: 0)
     @troop = troop.is_a?(Integer) ? troop : $data_troops.compact.find { |t| t.members.size >= { :one => 1, :two => 2, :three => 3, :four => 4 }[troop] }.id
@@ -124,7 +126,11 @@ class Fight
     raise Stuck, "nothing happens anymore at #{caller.grep(/Scene_|BattleManager|Window_|\.rb/).reject { |l| l.include?('battle_kit') }.first(6).join(' < ')}" if @frames > LIMIT
     if $game_message && $game_message.visible
       @messages.concat($game_message.texts - @messages.last(8))
-      $HELD = @frames % 4 == 0 ? [:C] : []
+      # A choice starts with nothing selected, so Down until it's on the
+      # wanted line (choose, from 0).
+      box  = $game_message.choice? && window(:message).instance_variable_get(:@choice_window)
+      down = box && box.active && box.index != (choose || 0)
+      $HELD = @frames % 4 != 0 ? [] : down ? [:DOWN] : [:C]
     else
       # Your key counts for one frame; whatever it starts goes on without it.
       $HELD = @mine || []

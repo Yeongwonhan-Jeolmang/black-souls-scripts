@@ -17,6 +17,7 @@ Ruby (RGSS3) scripts for **BLACK SOULS** that make the game easier or completely
 - [Mod Menu](#mod-menu)
 - [Scripts](#scripts)
 - [Configuring without the menu](#configuring-without-the-menu)
+- [The Eclipse](#the-eclipse)
 - [Tests](#tests)
 - [Troubleshooting](#troubleshooting)
 - [License](#license)
@@ -220,6 +221,12 @@ module OneHitKill
 - `ENABLED = false` turns No H-Scenes, Enemy HP Display, Enemy Weaknesses, Damage Preview, Turn Order, Lost Souls Marker, Exit Labels, Infinite Items, Keep Souls, Always Escape, No Sin, Infinite Flasks, Free Upgrades or any of the Story scripts off without removing it.
 - Hotkeys are set by `TOGGLE_KEY` (`:F7`, `:F8`, or a Windows virtual-key code for Stealth Mode) or `OPEN_KEY` (Windows virtual-key codes).
 - When the Mod Menu is installed, anything changed in the menu takes priority over these values.
+
+---
+
+## The Eclipse
+
+A separate, standalone mod: a Berserk-style, much harder version of the whole game. It isn't in the pack above. See [`the-eclipse/`](the-eclipse).
 
 ---
 

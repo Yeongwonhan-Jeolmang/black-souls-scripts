@@ -25,6 +25,11 @@ Cfg::SLOTS.each do |slot, file|
     puts "  out of date: #{slot}  (pack differs from #{file}.rb)"
   end
 end
+if ARGV.empty?     # The Eclipse has its own
+  own = Marshal.load(File.binread(File.join(Cfg::ECLIPSE, 'Scripts.rvdata2'))).select { |x| x[1].dup.force_encoding('UTF-8') == 'The Eclipse' }
+  same = own.size == 1 && Zlib::Inflate.inflate(own[0][2]).force_encoding('UTF-8').gsub("\r\n", "\n") == File.read(File.join(Cfg::ECLIPSE, 'TheEclipse.rb'), encoding: 'UTF-8').gsub("\r\n", "\n")
+  (bad += 1; puts "  out of date: the-eclipse/Scripts.rvdata2") unless same
+end
 names = pack.map { |x| x[1].dup.force_encoding('UTF-8') }
 dupes = Cfg::SLOT_NAMES.select { |n| names.count(n) > 1 }
 dupes.each { |n| bad += 1; puts "  twice:       #{n}" }

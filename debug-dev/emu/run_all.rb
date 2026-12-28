@@ -28,6 +28,11 @@ runs << ["all #{mods.size} mods together", ['standalone.rb']]
 mods.each { |m| runs << ["#{File.basename(m, '.rb')} alone", ['standalone.rb', m]] }
 Dir["#{HERE}/*_test.rb"].sort.each { |t| runs << [File.basename(t, '.rb'), [File.basename(t)]] }
 
+# The Eclipse isn't in the pack: by itself, and next to all of it.
+eclipse = File.join(Cfg::ECLIPSE, 'TheEclipse.rb')
+runs.delete_if { |name, _| name == 'eclipse_test' }
+runs << ['The Eclipse by itself', ['eclipse_test.rb', eclipse]] << ['The Eclipse with every mod', ['eclipse_test.rb', *mods, eclipse]] << ['The Eclipse: screens', ['standalone.rb', eclipse]]
+
 Cfg.prepare_work   # copy the game's Data once, before the workers start reading it
 require 'fileutils'
 # Each worker's folder, made now: once the game's scripts are loaded (see

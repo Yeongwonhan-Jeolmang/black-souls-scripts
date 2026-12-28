@@ -66,6 +66,7 @@ ruby integration.rb ..\..\Scripts.rvdata2     (the whole game from a built pack)
 | `battle_play_test.rb` | Whole fights in the game's own battle screen, played with keys: the damage, healing and turns the mods promise come true, and nothing covers the commands or HP bars |
 | `battle_improvements_test.rb` | Healing in Damage Preview, hits before you in Turn Order, "Weak" in the skill list, turns on status icons |
 | `helper_mods_test.rb` | Remote Ezwald, Shop Anywhere, Choice Notes on every choice in the game, Enemy Weaknesses for every enemy |
+| `eclipse_test.rb` | The Eclipse (a separate mod, in `the-eclipse`): every part off and on with the game's own events; Rage, the Offering and bosses played in the battle screen; every rewritten line exists in the game and fits its box |
 | `sin_test.rb` | No Sin with every event step that adds a Sin |
 | `souls_test.rb` | Keep Souls with the game's real death event; the Soul Editor |
 | `teleport_test.rb` | All 23 bonfires, and the places Teleport stays closed |
@@ -130,7 +131,7 @@ extra safety check. A mod takes a minute or more.
 **Building and checking**
 
 ```
-ruby tools/build_pack.rb      (rebuild ..\Scripts.rvdata2; run it after changing a script)
+ruby tools/build_pack.rb      (rebuild ..\Scripts.rvdata2 and The Eclipse's own; run it after changing a script)
 ruby tools/check_pack.rb      (is the pack up to date with the scripts?)
 ruby tools/check_ruby19.rb    (does any script use something newer than the game's Ruby 1.9.2?)
 ruby tools/bench.rb           (how much time every mod and screen takes)
