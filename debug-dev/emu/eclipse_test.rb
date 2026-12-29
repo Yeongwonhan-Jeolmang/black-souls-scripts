@@ -10,7 +10,7 @@ exit(0) unless has('TheEclipse')
 E = TheEclipse
 $set = { :ENABLED => true, :LEVEL => :total }
 def E.opt(name); $set.key?(name) ? $set[name] : const_get(name); end
-PARTS = [:FEAST, :RAGE, :OFFERING, :MARK, :WORDS, :LOOK, :BLOOD, :MUSIC, :SUN, :ECLIPSED, :BOSSES, :NO_WAITING, :HEALING, :AILMENTS, :DARKNESS, :HUNT, :HOLLOWING, :SOULS, :SAVE_AT_BONFIRES]
+PARTS = [:TIMING, :POSTURE, :REGAIN, :HUNTERS, :KEEPSAKES, :STONES, :FEAST, :RAGE, :OFFERING, :MARK, :WORDS, :LOOK, :BLOOD, :MUSIC, :SUN, :ECLIPSED, :BOSSES, :NO_WAITING, :HEALING, :AILMENTS, :DARKNESS, :HUNT, :HOLLOWING, :SOULS, :SAVE_AT_BONFIRES]
 def only(*parts); $set = { :ENABLED => true, :LEVEL => :total }; PARTS.each { |x| $set[x] = parts.include?(x) }; end
 def off; $set[:ENABLED] = false; end
 def near(a, b, by = 1); (a - b).abs <= by; end
@@ -55,10 +55,10 @@ off; $game_troop.setup(three.id); check "off: none", $game_troop.members.none?(&
 puts "The sun"
 clean; only :SUN; $game_troop.setup(three.id); full = Game_Enemy.new(0, KING).mhp; g0 = Game_Enemy.new(0, KING).gold
 1.upto(14) { BattleManager.battle_end(0) }
-check "dark after 10 wins, and not more", E.step == 5 && E.wins == 10
+check "dark after 10 wins, and not more", E.step == 5 && E.wins == 14
 check "a quarter more HP, half more souls", near(Game_Enemy.new(0, KING).mhp, full * 1.25, 2) && near(Game_Enemy.new(0, KING).gold, g0 * 1.5)
 check "says so: #{line}", line == "The sun is gone"
-BattleManager.battle_end(1); check "running away doesn't bring it on", E.wins == 10
+clean; BattleManager.battle_end(1); check "running away doesn't bring it on", E.wins == 0
 
 puts "Bonfires"
 [1, 185, 189].each do |ce|
@@ -149,14 +149,26 @@ lost = W.rewritten.keys.reject { |k| k =~ /\A(\d+:\d+) (.*)/m ? said[$2].any? { 
 check "all #{W.rewritten.size} rewritten lines are in the game#{lost.empty? ? '' : ': not ' + lost.inspect}", lost.empty?
 faces = said.values.flatten(1).map { |_, f| f }.uniq
 events = Dir[File.join(Cfg::DATA_COPY, 'Map[0-9]*.rvdata2')].map { |f| load_data(f).events.values.map { |e| e.pages.map { |q| q.list.select { |c| c.code == 108 }.map { |c| c.parameters[0].to_s[/NW名前指定 (.*)/, 1] } } } }.flatten.compact.uniq
-check "everyone who talks (#{W.talk.size}) is in the game, with three lines each", W.talk.all? { |k, l| (faces.include?(k) || events.include?(k)) && l.size == 3 }
-W.boss_line("")
+check "everyone who talks (#{W.talk.size}) is in the game, with three lines each, twice", W.talk(1).keys == W.talk.keys && (W.talk.to_a + W.talk(1).to_a).all? { |k, l| (faces.include?(k) || events.include?(k)) && l.size == 3 }
+W.boss_line(Game_Enemy.new(0, KING)); W.kit("")
 names = $data_enemies.compact.map(&:name)
-check "so are the bosses", W.instance_variable_get(:@bosses).keys.all? { |n| names.include?(n) }
+lines, kits = W.instance_variable_get(:@bosses), W.instance_variable_get(:@kits)
+check "so are the bosses (#{lines.size} speak, #{kits.size} have gifts of their own)", (lines.keys + kits.keys).all? { |n| names.include?(n) }
+left = $data_enemies.compact.select { |x| E.boss?(Game_Enemy.new(0, x.id)) }.map(&:name).uniq - kits.keys
+check "no boss is left out#{left.empty? ? '' : ': ' + left.inspect}", left.empty?
+check "  every gift is one there is", kits.values.map { |k| k.drop(1) }.flatten.compact.uniq.all? { |g| W::TRAITS.key?(g) } && W::TRAITS.keys.all? { |g| kits.values.any? { |k| k.include?(g) } }
+places = Dir[File.join(Cfg::DATA_COPY, 'Map[0-9]*.rvdata2')].map { |f| load_data(f).display_name }.uniq
+W.place(""); mine = W.instance_variable_get(:@places)
+check "so are the #{mine.size} places", mine.keys.all? { |n| places.include?(n) }
+actors = $data_actors.compact.map(&:face_name)
+check "and who talks at a bonfire (#{W.camps.size} scenes)", (W.camps.keys.map { |k| k.sub(/#.*/, "").split("+") }.flatten + W.camps.values.flatten(1).map(&:first).compact - ["-"]).all? { |f| actors.include?(f) }
+W.news(""); check "and who has an opinion (#{W.instance_variable_get(:@news).size})", W.instance_variable_get(:@news).keys.all? { |k| w, n = k.split(" | "); (faces.include?(w) || events.include?(w)) && W::NEWS_WHEN.key?(n) && W.talk.key?(w) }
 ruler = Bitmap.new(640, 40); ruler.font.size = Font.default_size
-wide = lambda { |l| ruler.text_size(l.gsub(/\\C\[\d+\]/i, "").gsub('\\n[1]', "Grimmmmm").gsub(/\\V\[\d+\]/i, "999")).width }
-boxes = W.rewritten.map { |k, l| [l, said[k.sub(/\A\d+:\d+ /, "")].any? { |_, f| !f.empty? }] } + W.talk.map { |k, l| l.map { |b| [b, faces.include?(k)] } }.flatten(1) +
-        W.instance_variable_get(:@bosses).values.map { |b| [b, false] } + (W::INTRO + W::DREAMS + W::FEAST + W::OTHERS.map { |o| o.split("\n") }).map { |b| [b, false] }
+wide = lambda { |l| ruler.text_size(l.to_s.gsub(/\\C\[\d+\]/i, "").gsub('\\n[1]', "Grimmmmm").gsub(/\\V\[\d+\]/i, "999")).width }
+boxes = W.rewritten.map { |k, l| [l, said[k.sub(/\A\d+:\d+ /, "")].any? { |_, f| !f.empty? }] } + (W.talk(0).to_a + W.talk(1).to_a + W.instance_variable_get(:@news).map { |k, l| [k.split(" | ")[0], l] }).map { |k, l| l.map { |b| [b, faces.include?(k)] } }.flatten(1) +
+        (W.camps.values.flatten(1) + W.offered("").to_a + W.instance_variable_get(:@offered).values.flatten(1)).map { |f, l| [l, f != "-"] } +
+        (W.instance_variable_get(:@bosses).values.flatten(1) + W::TRAITS.values + [W::TEACH_WHITE, W::TEACH_RED, W::DOG_ASKS + W::DOG_ANSWERS] + W::DOG_AFTER.flatten(1) + EclipseHunters::ALL.keys.map { |h| W.hunter(h) + [W.hunter_near(h)] }.flatten(1) +
+         W.stones.map { |x| ["Carved into the stone:"] + x } + W::INTRO + W::DREAMS + W::FEAST + W::OTHERS.map { |o| o.split("\n") }).map { |b| [b, false] }
 bad = boxes.select { |l, face| l.size > 4 || l.any? { |x| wide[x] > (face ? 616 - 112 : 616) } }
 check "all #{boxes.size} boxes fit#{bad.empty? ? '' : ':'}", bad.empty?
 bad.each { |l, f| l.each { |x| puts "      #{wide[x]} of #{f ? 504 : 616}: #{x}" if wide[x] > (f ? 504 : 616) } }
@@ -180,14 +192,14 @@ only :WORDS; check "lines nobody rewrote stay as they are", hear[box["Just this.
 big = said.keys.find { |k| k.include?("BONFIRE LIT") } || $data_common_events[11].list.map { |c| c.parameters[0].to_s }.find { |t| t.include?("YOU DIED") }
 check "the big messages: #{W.big(big).delete('　')}", W.big(big) =~ /DARK DRAWS|FEAST TAKES/ && W.big("Hello").nil?
 
-only :WORDS, :SUN; $game_system.instance_variable_set(:@eclipse_met, nil)
+only :WORDS, :SUN; $game_system.instance_variable_set(:@eclipse_met, nil); E.keep(:@eclipse_falls, 0); E.keep(:@eclipse_offerings, 0)
 cat = $game_map.events.values.find { |e| e.trigger == 0 && e.list } || $game_map.events.values.first
 cat.instance_variable_set(:@trigger, 0)
 talk = [RPG::EventCommand.new(101, 0, ["kata", 0, 0, 2]), RPG::EventCommand.new(401, 0, ["Hm."]), RPG::EventCommand.new]
 first = hear[talk, cat.id]; again = hear[talk, cat.id]
 E.keep(:@eclipse_wins, 10); dark = hear[talk, cat.id]; twice = hear[talk, cat.id]; E.rested; rest = hear[talk, cat.id]
 check "nothing extra when you first meet, or twice in a row", first == ["Hm."] && again == ["Hm."] && twice == ["Hm."]
-check "something new when the sun is gone, and after a rest", dark == W.talk["kata"][2] + ["Hm."] && rest == W.talk["kata"][0] + ["Hm."]
+check "something new when the sun is gone, and after a rest", dark == W.talk["kata"][2] + ["Hm."] && rest == W.talk(1)["kata"][0] + ["Hm."]
 
 W.apply; a = Vocab::Emerge.dup; off; W.apply; b = Vocab::Emerge.dup
 check "battle texts: #{a.inspect}, and back to #{b.inspect}", a.include?("dark") && b == "%s appeared!"
@@ -196,8 +208,9 @@ i0 = $data_items[1].description; only :WORDS; check "item texts, and back", $dat
 
 only :WORDS, :SUN; E.keep(:@eclipse_wins, 10); E.keep(:@eclipse_dreams, 0)
 fire = $data_common_events[1].list
-d = 10.times.map { E.keep(:@eclipse_wins, 10); hear[fire.select { |c| c.code == 126 } + [RPG::EventCommand.new], 5] }
-check "eight dreams at bonfires, each once", d.first(8) == W::DREAMS && d[8].empty? && d[9].empty?
+d = 14.times.map { E.keep(:@eclipse_wins, 10); hear[fire.select { |c| c.code == 126 } + [RPG::EventCommand.new], 5] }
+check "twelve dreams at bonfires, each once", d.first(11) == W::DREAMS.first(11) && d[11].first(3) == W::DREAMS[11] && d[12].empty? && d[13].empty?
+check "the last one asks about the dog, and it's settled", d[11].include?(W::DOG_ASKS[0]) && E.kept(:@eclipse_beast) > 0; E.keep(:@eclipse_beast, 0)
 E.keep(:@eclipse_wins, 2); E.keep(:@eclipse_dreams, 0); check "none with the sun up", hear[fire.select { |c| c.code == 126 } + [RPG::EventCommand.new], 5].empty?
 E.keep(:@eclipse_intro, 0); map_scene; $game_map.interpreter.clear; $heard = []; E.intro; run_event
 check "the story's start is told, once", $heard.first == "At noon, the sun went out." && ($heard = []; E.intro; !$game_map.interpreter.running?)

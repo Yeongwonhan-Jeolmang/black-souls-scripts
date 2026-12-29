@@ -30,7 +30,8 @@ Dir["#{HERE}/*_test.rb"].sort.each { |t| runs << [File.basename(t, '.rb'), [File
 
 # The Eclipse isn't in the pack: by itself, and next to all of it.
 eclipse = File.join(Cfg::ECLIPSE, 'TheEclipse.rb')
-runs.delete_if { |name, _| name == 'eclipse_test' }
+runs.delete_if { |name, _| name =~ /\Aeclipse/ }
+runs << ['The Eclipse: fights, hunters, menu', ['eclipse_fight_test.rb', eclipse]] << ['The same with every mod', ['eclipse_fight_test.rb', *mods, eclipse]]
 runs << ['The Eclipse by itself', ['eclipse_test.rb', eclipse]] << ['The Eclipse with every mod', ['eclipse_test.rb', *mods, eclipse]] << ['The Eclipse: screens', ['standalone.rb', eclipse]]
 
 Cfg.prepare_work   # copy the game's Data once, before the workers start reading it

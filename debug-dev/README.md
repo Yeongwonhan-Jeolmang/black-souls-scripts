@@ -67,6 +67,7 @@ ruby integration.rb ..\..\Scripts.rvdata2     (the whole game from a built pack)
 | `battle_improvements_test.rb` | Healing in Damage Preview, hits before you in Turn Order, "Weak" in the skill list, turns on status icons |
 | `helper_mods_test.rb` | Remote Ezwald, Shop Anywhere, Choice Notes on every choice in the game, Enemy Weaknesses for every enemy |
 | `eclipse_test.rb` | The Eclipse (a separate mod, in `the-eclipse`): every part off and on with the game's own events; Rage, the Offering and bosses played in the battle screen; every rewritten line exists in the game and fits its box |
+| `eclipse_fight_test.rb` | The Eclipse's newer half: deflecting and dodging with keys pressed on exact frames, posture, every boss gift, every boss fight in the game, hunters, keepsakes, stones, bonfire scenes and its menu page |
 | `sin_test.rb` | No Sin with every event step that adds a Sin |
 | `souls_test.rb` | Keep Souls with the game's real death event; the Soul Editor |
 | `teleport_test.rb` | All 23 bonfires, and the places Teleport stays closed |
