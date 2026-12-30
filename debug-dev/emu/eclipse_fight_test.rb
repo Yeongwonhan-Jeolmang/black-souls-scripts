@@ -187,6 +187,21 @@ play do
   check "every boss fight in the game plays with everything on#{bad.empty? ? '' : ': not ' + bad.first(6).inspect + " (#{bad.size})"}", bad.empty?
 end
 
+section "Who's speaking"
+play do
+  only :BOSSES, :WORDS, :HUNTERS
+  $game_system.use_name_window = true          # the game's opening does this
+  class Window_Base; alias test_name show_name; def show_name(f, i); n = test_name(f, i); ($seen ||= []) << [f, n]; n; end; end
+  meet = lambda { |name, setup| t = $data_troops.compact.find { |x| x.members.any? { |m| $data_enemies[m.enemy_id].name == name } }
+    H.call_one(setup) if setup
+    b = Fight.new(t.id) { |f| f.tough }; b.tough; b.wait_for(b.me); foe = b.foes.find { |x| setup || x.enemy.name == name }; $seen = [] unless setup; b.scene.eclipse_dawn(foe) unless setup
+    BattleManager.instance_variable_set(:@phase, nil); $seen }
+  check "a boss with a portrait shows it, and its name", meet["La Belle", nil].include?(["beru", "La Belle"])
+  check "one without shows its name", meet["King Sinbad", nil].include?(["", "King Sinbad"])
+  parts = W.spoken(W.instance_variable_get(:@bosses)["Red Hood"][0]); check "what's told isn't said", parts.map(&:first) == [true, false]
+  $seen = []; check "a hunter too", meet["Hollow", :knight].include?(["", "Sir Nobody"])
+end
+
 section "Hunters"
 play do
   only :HUNTERS, :BOSSES, :WORDS, :KEEPSAKES

@@ -155,6 +155,7 @@ names = $data_enemies.compact.map(&:name)
 lines, kits = W.instance_variable_get(:@bosses), W.instance_variable_get(:@kits)
 check "so are the bosses (#{lines.size} speak, #{kits.size} have gifts of their own)", (lines.keys + kits.keys).all? { |n| names.include?(n) }
 left = $data_enemies.compact.select { |x| E.boss?(Game_Enemy.new(0, x.id)) }.map(&:name).uniq - kits.keys
+check "the #{W::FACES.size} bosses with portraits are in the game, and so are the portraits", W::FACES.all? { |n, f| names.include?(n) && faces.include?(f) }
 check "no boss is left out#{left.empty? ? '' : ': ' + left.inspect}", left.empty?
 check "  every gift is one there is", kits.values.map { |k| k.drop(1) }.flatten.compact.uniq.all? { |g| W::TRAITS.key?(g) } && W::TRAITS.keys.all? { |g| kits.values.any? { |k| k.include?(g) } }
 places = Dir[File.join(Cfg::DATA_COPY, 'Map[0-9]*.rvdata2')].map { |f| load_data(f).display_name }.uniq
@@ -165,9 +166,9 @@ check "and who talks at a bonfire (#{W.camps.size} scenes)", (W.camps.keys.map {
 W.news(""); check "and who has an opinion (#{W.instance_variable_get(:@news).size})", W.instance_variable_get(:@news).keys.all? { |k| w, n = k.split(" | "); (faces.include?(w) || events.include?(w)) && W::NEWS_WHEN.key?(n) && W.talk.key?(w) }
 ruler = Bitmap.new(640, 40); ruler.font.size = Font.default_size
 wide = lambda { |l| ruler.text_size(l.to_s.gsub(/\\C\[\d+\]/i, "").gsub('\\n[1]', "Grimmmmm").gsub(/\\V\[\d+\]/i, "999")).width }
-boxes = W.rewritten.map { |k, l| [l, said[k.sub(/\A\d+:\d+ /, "")].any? { |_, f| !f.empty? }] } + (W.talk(0).to_a + W.talk(1).to_a + W.instance_variable_get(:@news).map { |k, l| [k.split(" | ")[0], l] }).map { |k, l| l.map { |b| [b, faces.include?(k)] } }.flatten(1) +
+boxes = W.instance_variable_get(:@bosses).map { |n, l| W.spoken(l[0]).map { |said, b| [b, said && W::FACES.key?(n)] } }.flatten(1) + W.rewritten.map { |k, l| [l, said[k.sub(/\A\d+:\d+ /, "")].any? { |_, f| !f.empty? }] } + (W.talk(0).to_a + W.talk(1).to_a + W.instance_variable_get(:@news).map { |k, l| [k.split(" | ")[0], l] }).map { |k, l| l.map { |b| [b, faces.include?(k)] } }.flatten(1) +
         (W.camps.values.flatten(1) + W.offered("").to_a + W.instance_variable_get(:@offered).values.flatten(1)).map { |f, l| [l, f != "-"] } +
-        (W.instance_variable_get(:@bosses).values.flatten(1) + W::TRAITS.values + [W::TEACH_WHITE, W::TEACH_RED, W::DOG_ASKS + W::DOG_ANSWERS] + W::DOG_AFTER.flatten(1) + EclipseHunters::ALL.keys.map { |h| W.hunter(h) + [W.hunter_near(h)] }.flatten(1) +
+        (W::TRAITS.values + [W::TEACH_WHITE, W::TEACH_RED, W::DOG_ASKS + W::DOG_ANSWERS] + W::DOG_AFTER.flatten(1) + EclipseHunters::ALL.keys.map { |h| W.hunter(h) + [W.hunter_near(h)] }.flatten(1) +
          W.stones.map { |x| ["Carved into the stone:"] + x } + W::INTRO + W::DREAMS + W::FEAST + W::OTHERS.map { |o| o.split("\n") }).map { |b| [b, false] }
 bad = boxes.select { |l, face| l.size > 4 || l.any? { |x| wide[x] > (face ? 616 - 112 : 616) } }
 check "all #{boxes.size} boxes fit#{bad.empty? ? '' : ':'}", bad.empty?

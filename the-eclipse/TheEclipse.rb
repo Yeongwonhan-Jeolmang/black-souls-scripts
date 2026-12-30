@@ -621,12 +621,25 @@ class Scene_Battle < Scene_Base
     eclipse_rage_wakes
   end
 
-  def eclipse_say(text, face = nil)
+  def eclipse_say(text)
     @log_window.clear
-    $game_message.background = 1 unless face
-    $game_message.position = 1 unless face
+    $game_message.background = 1
+    $game_message.position = 1
     [text].flatten.each { |l| $game_message.add(l) }
     wait_for_message
+  end
+
+  # Someone in the fight. What's in 「」 is said in the game's own message box,
+  # with their name, and their portrait if they have one; the rest is told.
+  def eclipse_speak(lines, enemy)
+    EclipseWords.spoken(lines).each do |said, box|
+      next eclipse_say(box) unless said
+      @log_window.clear
+      $game_message.face_name = EclipseWords::FACES[enemy.enemy.name] || "" unless enemy.eclipse_hunter
+      $game_temp.direct_show_name = enemy.name if $game_temp.respond_to?(:direct_show_name=)
+      box.each { |l| $game_message.add(l) }
+      wait_for_message
+    end
   end
 
   #--------------------------------------------------------------------------
@@ -710,7 +723,7 @@ class Scene_Battle < Scene_Base
     $game_troop.screen.start_flash(Color.new(120, 0, 0, 200), 40)
     $game_troop.screen.start_shake(4, 5, 30)
     Audio.se_play("Audio/SE/Darkness3", 80, 70) rescue nil
-    eclipse_say(EclipseWords.boss_line(enemy)) if TheEclipse.on?(:WORDS)
+    eclipse_speak(EclipseWords.boss_line(enemy), enemy) if TheEclipse.on?(:WORDS)
     EclipseInk.card("SHEDS ITS SHAPE", enemy.name)
     gift = enemy.eclipse_kit[2]
     eclipse_say(EclipseWords.trait(gift)) if gift && enemy.eclipse_trait?(gift)
@@ -720,7 +733,7 @@ class Scene_Battle < Scene_Base
   # A boss is announced, with what it is from the start.
   def eclipse_opening(boss)
     if boss.eclipse_hunter && TheEclipse.on?(:WORDS)
-      eclipse_say(EclipseHunters.greeting(boss.eclipse_hunter))
+      eclipse_speak(EclipseHunters.greeting(boss.eclipse_hunter), boss)
     end
     first = (boss.eclipse_traits || [])[0]
     eclipse_say(EclipseWords.trait(first)) if first && boss.eclipse_trait?(first)
@@ -1573,7 +1586,7 @@ class Scene_Battle < Scene_Base
     e = $game_troop.alive_members.find { |x| x.eclipse_hunter } or return
     id = e.eclipse_hunter
     return if EclipseHunters.leaves_at(id) == 0 || e.hp_rate > EclipseHunters.leaves_at(id) || $game_party.all_dead?
-    eclipse_say(EclipseHunters.parting(id)) if TheEclipse.on?(:WORDS)
+    eclipse_speak(EclipseHunters.parting(id), e) if TheEclipse.on?(:WORDS)
     EclipseInk.word("#{e.name} IS GONE", Graphics.width / 2, 200, EclipseDuel::WHITE)
     e.escape
     BattleManager.judge_win_loss
@@ -4129,9 +4142,11 @@ TEXT
 @ Drake Helkaiser
 The scales split, and there are eyes underneath.
 @ Cursed Brother Hansel
-「More! MORE! The sun was only the first bite!」
+「More! MORE! The sun was only
+ the first bite!」
 @ Cursed Sister Gretel
-「Brother, look. It knows how to bleed. Tee-hee.」
+「Brother, look. It knows how to bleed.
+ Tee-hee.」
 @ Iron King
 「My crown! My crown has teeth!
  Kneel! KNEEL TO IT!」
@@ -4177,11 +4192,12 @@ and doesn't change back.
 Everything thrown away has come back,
 and it remembers you.
 @ Soul Lady Elisabeth
-「So the Mark chose you, and not me? ……How dull.
- Come, let's find out what it saw in you.」
+「So the Mark chose you, and not me?
+ ……How dull. Come, let's find out
+ what it saw in you.」
 @ Torture Queen Elisabeth Bathory
-「Scream for me. No? Then I'll teach you the scale,
- one bone at a time.」
+「Scream for me. No? Then I'll teach
+ you the scale, one bone at a time.」
 @ Black Vanguard Lindamea
 「The Trial, the law, the oath… Let the dark have them.
  I'll keep the scythe.」
@@ -4205,21 +4221,25 @@ White scales go black, one after the other, like candles.
 @ Jabberwock
 Its eyes of flame go out. It sees you better this way.
 @ Princess Frog
-「Three hundred and forty-six, and every one of them
- broke. You won't break, will you? Ribbit?」
+「Three hundred and forty-six, and every
+ one of them broke. You won't break,
+ will you? Ribbit?」
 @ Hair Princess Rapunzel
-「Nobody leaves the tower! NOBODY LEAVES!」
+「Nobody leaves the tower!
+ NOBODY LEAVES!」
 Her hair is moving, and there isn't any wind.
 @ Little Mermaid
 Behind her smile there's another one, with more teeth.
 The water in the room begins to rise.
 @ Snow White
-「Mirror……who is the last one……standing……」
+「Mirror……who is the last one……
+ standing……」
 @ Demon Queen Cinderella
 The clock strikes twelve. It doesn't stop at twelve.
 @ Ash-clad Princess Cinderella
-「You smell of the kitchen. Of ash, and of work.
- ……It's a shame. You'd have understood me.」
+「You smell of the kitchen. Of ash, and
+ of work. ……It's a shame.
+ You'd have understood me.」
 @ Pied Piper of Elixir
 He plays a note so low that only the ground hears it.
 The ground gets up.
@@ -4244,7 +4264,8 @@ Then he closes them for you.
 @ Leaf
 「Hihi. You're really trying, aren't you?」
 @ Red Hood
-「There's the wolf. I knew he was in here somewhere.」
+「There's the wolf. I knew he was in here
+ somewhere.」
 You aren't sure which of you she means.
 @ Poro
 He doesn't want to. You can see it.
@@ -4303,6 +4324,15 @@ TEXT
     "The Mark tears open. It has recognized its own.",
     "Something else finishes its scream,\nin another voice.",
   ]
+
+  # The bosses that have a portrait in the game.
+  FACES = {
+    "Princess Frog" => "kaeru", "Hair Princess Rapunzel" => "lap", "Snow White" => "sira", "Little Mermaid" => "nin",
+    "Ash-clad Princess Cinderella" => "sin", "La Belle" => "beru", "Leaf" => "ri-hu", "Demonbeast Mary Sue" => "ri-hu2",
+    "Chaos Witch Dorothy" => "doro", "Witch Dorothy" => "doro", "Red Hood" => "aka", "Saint Catherine" => "kata",
+    "Black Condemner Miranda" => "miranda", "Black Judge Baphomet" => "ba", "Soul Lady Elisabeth" => "eriza",
+    "Torture Queen Elisabeth Bathory" => "eriza", "Cursed Brother Hansel" => "hen", "Cursed Sister Gretel" => "gure",
+  }
 
   # Every boss: name | what's said of it | its gift from the start, at half HP
   # and at a fifth ("-" = none). A boss that isn't here gets its own from its name.
@@ -5433,6 +5463,17 @@ TEXT
       return hunter(enemy.eclipse_hunter)[5] if enemy.eclipse_hunter
       @bosses ||= parts(BOSSES)
       (@bosses[enemy.enemy.name] || [OTHERS[rand(OTHERS.size)].split("\n")])[0]
+    end
+
+    # A box in parts: [[is it said?, lines], ...]. Said is from 「 to 」.
+    def spoken(lines)
+      open = false
+      lines.inject([]) do |parts, l|
+        said = open || l.start_with?("「")
+        parts.empty? || parts.last[0] != said ? parts << [said, [l]] : parts.last[1] << l
+        open = said && !l.end_with?("」")
+        parts
+      end
     end
 
     # [title, first gift, at half HP, at a fifth]
